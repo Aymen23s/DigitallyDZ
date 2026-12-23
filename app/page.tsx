@@ -88,7 +88,7 @@ export default function Page(){
  <button className="locale" onClick={()=>{put('ar',!ar);setAr(!ar)}}><Languages/>{ar?'FR':'العربية'}</button>
  <button aria-label={t('Favoris','المفضلة')} aria-pressed={onlyFav} onClick={favorites}><Heart fill={onlyFav?'currentColor':'none'}/>{fav.length>0&&<sup>{fav.length}</sup>}</button>
  <button className="basket" onClick={()=>open('bag')} aria-label={t('Panier','السلة')}><ShoppingBag/><span>{t('Panier','السلة')}</span><motion.b key={cart.length} initial={{scale:.65}} animate={{scale:1}}>{cart.length}</motion.b></button>
- <button className="menu" aria-label="Menu" onClick={()=>open('nav')}><Menu/></button>
+ <button className="menu" aria-label={ar?"القائمة":"Menu"} onClick={()=>open('nav')}><Menu/></button>
  </div></div></header>
  <section className="hero">
  <div className="wrap billboard">
