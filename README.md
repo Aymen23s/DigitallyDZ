@@ -1,3 +1,19 @@
 # Digitally DZ
 
-French and Arabic digital subscription storefront built with Next.js, Motion and Supabase.
+Bilingual subscription catalog for Algeria, with a Next.js storefront, a Supabase-backed owner dashboard, and a browser-only pricing worksheet.
+
+- `/` offers search, category filters, saved products, plans, a basket and order tracking.
+- `/admin` signs in through Supabase Auth. Store and order access is restricted by Postgres RLS. The existing installation uses the portfolio owner's verified account.
+- `/tarifs` saves proposed prices locally for copying. It never publishes or sends the draft.
+
+## Development
+
+Use Node 22 or 24. Run `npm ci`, then `npm run dev`. Without environment variables, the sample catalog and checkout simulation work locally. Use `npm run check` and `npm run build` before releasing.
+
+Provision an empty store using db/store.sql only once. Review its private owner predicate and supply a matching one on other installations. Replace SERVER_SHA256 with the SHA-256 hex digest of a new 32-byte random access string. Configure the original string as the server-only DZ_STORE_ACCESS environment variable. Use Supabase's project URL and publishable key for the two public values in .env.example. Never expose a service role key, private tokens, or customer information.
+
+Deployment uses Vercel's Next.js preset. Keep NEXT_PUBLIC_ALLOW_SALES=false for non-commercial previews. Demo orders stay on the customer's device. For commercial hosting, verify reseller authorization, replace the draft plans, publish merchant terms and privacy information, enter verified payment instructions and test fulfillment. The commercial build switch and the admin setting must both be on for sales. Manual payment reference review and e-mail delivery are handled by the owner. No automatic billing or delivery is integrated.
+
+## Design references
+
+Based on the commerce design tokens and product card layout from [Meykiio/design-systems, 02 Commerce Storefront](https://github.com/Meykiio/design-systems/tree/main/systems/02-commerce-storefront). Custom motion and accessibility behavior informed by [Frontend UX Motion Skills](https://github.com/AbdullahNaveed/frontend-ux-motion-skills) and [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill). Product identifiers from Simple Icons and custom SVGs. Product marks belong to their respective owners. The Digitally DZ monogram is adapted from the owner's artwork.
