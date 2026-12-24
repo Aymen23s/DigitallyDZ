@@ -79,3 +79,44 @@ test('notification only after successful order persistence, failure leaves order
  assert.equal(alerts,1)
  clear()
 })
+test('owner pairs only a fresh matching private chat; status and test do not expose chat id',async t=>{
+ configure()
+ delete process.env.DZ_TELEGRAM_CHAT_ID
+ let owner=false,chat=null,updates=[],writes=0,sends=0
+ const code='dz_'+ 'a'.repeat(32),now=Math.floor(Date.now()/1000)
+ t.mock.method(global,'fetch',async(url,opts)=>{
+  const u=new URL(url)
+  if(u.hostname==='api.telegram.org'){
+   if(u.pathname.endsWith('/getUpdates'))return Response.json({ok:true,result:updates})
+   assert.equal(JSON.parse(opts.body).chat_id,'123456789')
+   sends++;return Response.json({ok:true,result:{message_id:1}})
+  }
+  if(u.pathname==='/auth/v1/user')return Response.json({id:'00000000-0000-4000-8000-000000000001',aud:'authenticated',role:'authenticated',email:'test@example.invalid',app_metadata:{},user_metadata:{},created_at:'2026-01-01T00:00:00Z'})
+  if(u.pathname==='/rest/v1/dz_store')return Response.json(owner?[{id:1}]:[])
+  assert.equal(u.pathname,'/rest/v1/dz_telegram_settings')
+  if(opts.method==='PATCH'){
+   assert.equal(owner,true)
+   const v=JSON.parse(opts.body)
+   chat=v.chat_id;writes++
+   return Response.json([{id:1}])
+  }
+  return Response.json([{chat_id:chat}])
+ })
+ const req=(action,code)=>new Request('http://localhost/api/telegram',{method:action?'POST':'GET',headers:{authorization:'Bearer mock-owner'},body:action?JSON.stringify({action,code}):undefined})
+ assert.equal((await TEST(req('pair',code))).status,403)
+ owner=true
+ updates=[{message:{text:'/start '+code,date:now-1000,chat:{type:'private',id:12},from:{id:12,is_bot:false}}},{message:{text:'/start '+code,date:now,chat:{type:'group',id:-9},from:{id:12,is_bot:false}}}]
+ assert.equal((await TEST(req('pair',code))).status,404)
+ assert.equal(writes,0)
+ updates.push({message:{text:'/start '+code,date:now,chat:{type:'private',id:123456789},from:{id:123456789,is_bot:false}}})
+ assert.deepEqual(await (await TEST(req('pair',code))).json(),{result:'paired'})
+ assert.equal(chat,'123456789')
+ const state=await (await GET(req())).json()
+ assert.equal(state.configured,true)
+ assert.doesNotMatch(JSON.stringify(state),/123456789/)
+ assert.deepEqual(await (await TEST(req('test'))).json(),{result:'sent'})
+ assert.equal(sends,1)
+ assert.deepEqual(await (await TEST(req('disconnect'))).json(),{result:'disconnected'})
+ assert.equal(chat,null)
+ clear()
+})
