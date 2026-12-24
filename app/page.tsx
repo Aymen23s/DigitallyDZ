@@ -11,7 +11,7 @@ import {defaults,fromPrice,steps,money,sales,link,hydrate,highlighted,ready,type
 type Line={id:string,plan:number,label:string,price:number|null}
 const categoriesIcons=[Layers,Tv,Sparkles,Palette,MessagesSquare,ShoppingBag]
 const support=['whatsapp','telegram','facebook','tiktok'] as const
-const firstPlans=(p:Product)=>p.plans.findIndex(o=>o.enabled)
+const firstPlans=(p:Product)=>{const priced=p.plans.findIndex(o=>o.enabled&&o.price);return priced>=0?priced:p.plans.findIndex(o=>o.enabled)}
 function read<T,>(k:string,v:T):T{try{return JSON.parse(localStorage.getItem('digitally-'+k)||'null')??v}catch{return v}}
 function put(k:string,v:unknown){try{localStorage.setItem('digitally-'+k,JSON.stringify(v))}catch{}}
 function tilt(e:React.PointerEvent<HTMLElement>){
@@ -50,7 +50,7 @@ export default function Page(){
  const products=store.products.filter(p=>p.visible)
  const featured=products.filter(p=>p.featured??highlighted.includes(p.art)).slice(0,6)
  const product=products.find(p=>p.id===id)
- const show=(p:Product)=>{choose(p.id);select(firstPlans(p));open('product')}
+ const show=(p:Product)=>{choose(p.id);select(firstPlans(p));pay(store.methods.find(m=>m.enabled&&m.details.trim())?.name||'');open('product')}
  const proposal=product?.plans[plan]
  const active=products.filter(p=>(!onlyFav||fav.includes(p.id))&&(!category||p.category===category)&&[p.name,p.fr,p.ar,p.en,p.art].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
  function toggle(k:string){const exists=fav.includes(k),next=exists?fav.filter(x=>x!==k):[...fav,k];like(next);put('saved',next);message(exists?t('Retiré des favoris','تم الحذف من المفضلة',"Removed from favourites"):t('Ajouté aux favoris','تمت الإضافة إلى المفضلة',"Added to favourites"))}
@@ -66,22 +66,24 @@ export default function Page(){
  if(!cart.some(x=>x.p.id===product.id&&x.line.plan===plan))update([...cart.map(x=>x.line),{id:product.id,plan,label:proposal.label,price:proposal.price}])
  open('bag')
  }
- async function place(data:FormData){
- if(busy||!cart.length)return
+ async function place(data:FormData,direct=false){
+ const lines=direct&&product&&proposal?.enabled?[{p:product,o:proposal,line:{id:product.id,plan,label:proposal.label,price:proposal.price}}]:direct?[]:cart
+ const sum=lines.reduce((n,x)=>n+(x.o.price||0),0),priced=lines.every(x=>!!x.o.price)
+ if(busy||!lines.length||(live&&(!priced||!chosen)))return
  wait(true)
  try{
  let o:Order
  if(live){
- const r=await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({lines:cart.map(x=>x.line),method,email:data.get('email'),reference:data.get('ref'),receipt:data.get('receipt')||undefined})})
+ const r=await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({lines:lines.map(x=>x.line),method,email:data.get('email'),reference:data.get('ref'),receipt:data.get('receipt')||undefined})})
  if(r.status===422||r.status===413){message(t('Vérifiez le reçu et réessayez.','تحقق من الوصل ثم أعد المحاولة.',"Check the receipt and try again."));return}
  if(!r.ok)throw Error()
  o=await r.json()
  }else{
  const demoCode='TEST-'+crypto.randomUUID().slice(0,8).toUpperCase()
- o={code:demoCode,created_at:new Date().toISOString(),products:cart.map(x=>({name:x.p.name,label:label(x.o),price:x.o.price||0})),total:complete?total:0,customer:'',method:'Test',reference:'',status:0}
+ o={code:demoCode,created_at:new Date().toISOString(),products:lines.map(x=>({name:x.p.name,label:label(x.o),price:x.o.price||0})),total:priced?sum:0,customer:'',method:'Test',reference:'',status:0}
  put(demoCode,o)
  }
- put('last',o.code);setCode(o.code);setOrder(o);update([]);open('success')
+ put('last',o.code);setCode(o.code);setOrder(o);if(!direct)update([]);open('success')
  }catch{message(t('Échec. Vérifiez les tarifs et la référence.','تعذر الطلب. تحقق من الأسعار ورقم التحويل.',"Order failed. Check the prices and transfer reference."))}finally{wait(false)}
  }
  async function track(){
@@ -94,6 +96,16 @@ export default function Page(){
  function favorites(){subset(!onlyFav);filter(0);search('');document.querySelector('#catalogue')?.scrollIntoView()}
  const links=<><a href="#catalogue" onClick={()=>{open('');subset(false);filter(0);search('')}}>{t('Boutique','المتجر',"Store")}</a><button onClick={()=>open('track')}>{t('Suivre ma commande','تتبع طلبي',"Track my order")}</button><a href="#aide" onClick={()=>open('')}>{t('Aide','المساعدة',"Help")}</a></>
  const socials=<div className="socials">{support.filter(s=>link(social[s])).map(s=><a key={s} aria-label={s} href={social[s]} target="_blank" rel="noreferrer"><Logo art={s}/></a>)}</div>
+ const paymentForm=(amount:number,direct=false)=><form className="offer-payment" onSubmit={e=>{e.preventDefault();place(new FormData(e.currentTarget),direct)}}>
+ <h3>{t('Mode de paiement','طريقة الدفع',"Payment method")}</h3>
+ <div className="payment-options">{methods.map(m=><button type="button" key={m.name} aria-pressed={m.name===method} disabled={busy} onClick={()=>pay(m.name)}><span>{m.name}</span><strong dir="ltr">{money(amount)}</strong>{m.name===method&&<CheckCircle2 size={18}/>}</button>)}</div>
+ {chosen&&<div className="payment-instructions"><span>{t('Instructions de paiement','تعليمات الدفع',"Payment instructions")}</span><p>{chosen.details}</p><button type="button" className="plain" onClick={async()=>{try{await navigator.clipboard.writeText(chosen.details);message(t('Instructions copiées','تم نسخ التعليمات',"Instructions copied"))}catch{message(t('Copiez les instructions','انسخ التعليمات',"Copy the instructions"))}}}><Copy/>{t('Copier','نسخ',"Copy")}</button></div>}
+ {copy('conditions')&&<p>{copy('conditions')}</p>}
+ <label>{t('E-mail de livraison','بريد التسليم',"Delivery email")}<input type="email" required maxLength={200} name="email" autoComplete="email"/></label>
+ <label>{t('Référence du transfert','رقم التحويل',"Transfer reference")}<input required minLength={3} maxLength={90} name="ref"/></label>
+ <p>{t('Livraison par e-mail après vérification manuelle.','التسليم عبر البريد بعد التحقق من التحويل.',"Email delivery after manual payment verification.")}</p>
+ <div className="offer-final"><strong>{t('Total à régler','المبلغ الإجمالي',"Amount due")} <b dir="ltr">{money(amount)}</b></strong><ReceiptInput key={method} language={language} required={chosen?.receiptRequired} disabled={busy||!chosen}/></div>
+ </form>
  const originalFaq=[
  [t('Comment choisir ma formule ?','كيف أختار العرض؟',"How do I choose a plan ?"),t('Ouvrez la fiche du service, comparez les durées et ajoutez la formule souhaitée à votre panier.','افتح صفحة الخدمة وقارن المدد المتاحة ثم أضف العرض إلى السلة.',"Open a product, compare the available durations, and add your chosen plan to the cart.")],
  [t('Comment régler ma commande ?','كيف أدفع؟',"How do I pay?"),live?t('Au moment du paiement, choisissez votre moyen de transfert et renseignez la référence. Nous vérifions le versement avant la livraison.','اختر طريقة الدفع وأدخل مرجع التحويل. نتحقق من الدفع قبل التسليم.',"Choose a transfer method at checkout and enter your payment reference. We verify the payment before delivery."):t('Le catalogue est en aperçu. Vous pouvez simuler une commande sans paiement ni envoi de coordonnées.','المتجر في وضع المعاينة. يمكنك تجربة الطلب دون دفع أو إرسال معلوماتك.',"The store is in preview. You can simulate an order without payment or submitting your details.")],
@@ -126,10 +138,13 @@ export default function Page(){
  {offline&&<p role="alert">{t('Connexion indisponible. Aperçu du catalogue.','الاتصال غير متاح. هذه معاينة فقط.',"Connection unavailable. Showing catalogue preview.")}</p>}
  <motion.div layout className="grid"><AnimatePresence mode="popLayout" initial={false}>{active.map((p,i)=>{
  const saved=fav.includes(p.id),min=fromPrice(p)
+ const benefits=(p.features?.[language]||[]).filter(Boolean).slice(0,3),durations=p.plans.filter(o=>o.enabled)
  return <motion.article key={p.id} layout className="cardSlot" initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} exit={{opacity:0,scale:.94}} transition={{duration:reduced?0:.26,delay:Math.min(i*.025,.12)}} onPointerMove={tilt} onPointerLeave={reset} onPointerCancel={reset}>
  <div className="product-card" style={{animationDelay:Math.min(i,4)*65+'ms'}}>
  <button className="product" onClick={()=>show(p)}><Cover art={p.art} image={p.image}/><div className="pc-body"><h3 dir="auto">{p.name}</h3><p>{describe(p)}</p>
- <div className="priceRow"><div>{min&&p.plans.filter(v=>v.enabled&&v.price).length>1&&<small>{t('Dès','ابتداءً من',"From")} </small>}<strong dir={min?'ltr':'auto'}>{price(min)}</strong></div><span className="go"><ChevronRight/></span></div></div></button>
+ {benefits.length>0&&<span className="card-benefits">{benefits.map((benefit,k)=><span key={k}><Check size={16}/><span>{benefit}</span></span>)}</span>}
+ {durations.length>0&&<span className="card-durations"><small>{t('Durées proposées','المدد المقترحة',"Plan durations")}</small><span>{durations.map((o,i)=><span className="duration-chip" key={i}>{label(o)}</span>)}</span></span>}
+ <div className="priceRow"><div>{min&&<small>{t('Dès','ابتداءً من',"From")} </small>}<strong dir={min?'ltr':'auto'}>{price(min)}</strong></div><span className="offer-cta">{t("Détails de l’offre","تفاصيل العرض","View offer")}<ChevronRight/></span></div></div></button>
  <button className="save" aria-label={t('Favori ','المفضلة ',"Favourite ")+p.name} aria-pressed={saved} onClick={()=>toggle(p.id)}><motion.span key={+saved} initial={false} animate={{scale:saved&&!reduced?[1,1.36,1]:1}}><Heart fill={saved?'currentColor':'none'}/></motion.span></button>
  </div></motion.article>})}</AnimatePresence></motion.div>
  {!active.length&&<div className="empty"><Search/><p>{t('Aucune offre dans cette sélection.','لا توجد عروض لهذه الخيارات.',"No offers match your selection.")}</p><button className="btn" onClick={()=>{filter(0);search('');subset(false)}}>{t('Tout afficher','عرض الكل',"Show all")}</button></div>}
@@ -145,14 +160,16 @@ export default function Page(){
  </div></section> <section className="wrap faq" id="aide"><div><h2>{copy('help')}</h2>{link(social.whatsapp)&&<a className="btn outline" href={social.whatsapp}><Logo art="whatsapp"/>{t('Écrire sur WhatsApp','تواصل عبر واتساب',"Chat on WhatsApp")}</a>}</div>
  <div>{copy('conditions')&&<details><summary>{t('Conditions de vente','شروط البيع',"Terms of sale")}<Plus/></summary><p>{copy('conditions')}</p></details>}{faq.map(([q,a],i)=><details key={i}><summary>{q}<Plus/></summary><p>{a}</p></details>)}</div></section>
  <footer><div className="wrap bar"><Brand site={site}/>{socials}{copy('footer')&&<span>{copy('footer')}</span>}</div></footer>
- <dialog ref={modal} aria-label={site.name} onCancel={e=>{e.preventDefault();if(!busy)open('')}} onClick={e=>{if(e.target===modal.current&&!busy)open('')}}>
+ <dialog ref={modal} className={dialog==='product'?'offer-dialog':undefined} aria-label={site.name} onCancel={e=>{e.preventDefault();if(!busy)open('')}} onClick={e=>{if(e.target===modal.current&&!busy)open('')}}>
  <div className="sheet"><button aria-label={t('Fermer','إغلاق',"Close")} disabled={busy} className="close" onClick={()=>open('')}><X/></button>
  <motion.div key={dialog} initial={{opacity:0,y:9}} animate={{opacity:1,y:0}} transition={{duration:.23}}>
  {dialog==='nav'&&<div className="drawer">{links}{socials}</div>}
- {dialog==='product'&&product&&<><Cover art={product.art} image={product.image}/><div className="pad"><h2>{product.name}</h2><p>{describe(product)}</p>{product.features?.[language]?.length?<ul className="product-benefits">{product.features[language].filter(Boolean).map((benefit,i)=><li key={i}><CheckCircle2 size={17}/><span>{benefit}</span></li>)}</ul>:null}<p className="feature-disclaimer">{t("Fonctionnalités disponibles selon la formule et l’éligibilité du compte.","الميزات المتاحة حسب العرض وأهلية الحساب.","Features depend on your plan and account eligibility.")}</p>
- {proposal?<><h3>{t('Choisir une formule','اختر العرض',"Choose your plan")}</h3><div className="plans">{product.plans.map((o,i)=>o.enabled&&<button aria-pressed={plan===i} key={i} onClick={()=>select(i)}><i>{i===plan&&<Check/>}</i>{label(o)}<b>{price(o.price)}</b></button>)}</div>
- {!live&&<p className="hint">{t('Aperçu sans paiement. Les formules restent à confirmer.','معاينة دون دفع. العروض قيد التأكيد.',"Preview only. Plans are still to be confirmed.")}</p>}
- <button className="btn full" disabled={live&&!proposal.price} onClick={add}><ShoppingBag/>{t('Ajouter au panier','أضف إلى السلة',"Add to cart")}</button></>:<p>{t('Les formules seront publiées après confirmation.','سننشر العروض بعد التأكيد.',"Plans will be published once confirmed.")}</p>}
+ {dialog==='product'&&product&&<><div className="offer-head"><Cover art={product.art} image={product.image}/><div><span className="offer-eyebrow">{local(site.labels[product.category]||site.labels[0])}</span><h2>{product.name}</h2><p>{describe(product)}</p></div></div><div className="pad offer-body">
+ {proposal?<><h3>{t('Choisissez votre durée','اختر مدة الاشتراك',"Choose your duration")}</h3><div className="plans offer-plans">{product.plans.map((o,i)=>o.enabled&&<button aria-pressed={plan===i} key={i} disabled={busy} onClick={()=>select(i)}><span>{label(o)}</span><b dir={o.price?'ltr':'auto'}>{price(o.price)}</b><i>{i===plan&&<Check/>}</i></button>)}</div>
+ {live?proposal.price&&methods.length?paymentForm(proposal.price,true):<p className="hint">{t('Cette formule n’est pas encore disponible à la commande.','هذا العرض غير متاح للطلب بعد.',"This plan is not available to order yet.")}</p>:<div className="offer-preview"><p className="hint">{t('Aperçu sans paiement. Vous pouvez tester le parcours de commande sans transmettre de données.','معاينة دون دفع. يمكنك تجربة الطلب دون إرسال بيانات.',"Preview only. Test the order flow without paying or submitting personal data.")}</p><h3>{t('Paiement','الدفع',"Payment")}</h3><div className="preview-payment"><strong>{t('Paiement désactivé','الدفع غير مفعل',"Payments disabled")}</strong><span>{t('Les modes de paiement seront affichés à l’ouverture.','ستظهر طرق الدفع عند افتتاح المتجر.',"Payment methods will appear when the store opens.")}</span></div></div>}
+ </>:<p>{t('Les formules seront publiées après confirmation.','سننشر العروض بعد التأكيد.',"Plans will be published once confirmed.")}</p>}
+ {product.features?.[language]?.length?<div className="offer-benefits"><h3>{t('Avantages inclus','المزايا',"Plan benefits")}</h3><ul className="product-benefits">{product.features[language].filter(Boolean).map((benefit,i)=><li key={i}><CheckCircle2 size={17}/><span>{benefit}</span></li>)}</ul><p className="feature-disclaimer">{t("Fonctionnalités disponibles selon la formule et l’éligibilité du compte.","الميزات المتاحة حسب العرض وأهلية الحساب.","Features depend on your plan and account eligibility.")}</p></div>:null}
+ {proposal&&<div className="offer-actions"><div><small>{t('Total','المجموع',"Total")}</small><strong dir={proposal.price?'ltr':'auto'}>{price(proposal.price)}</strong></div><div className="offer-buttons">{!live&&<button className="btn" disabled={busy} onClick={()=>place(new FormData(),true)}>{t('Simuler la commande','تجربة الطلب',"Simulate order")}</button>}<button className="btn outline" disabled={busy||(live&&!proposal.price)} onClick={add}><ShoppingBag/>{t('Ajouter au panier','أضف إلى السلة',"Add to cart")}</button></div></div>}
  {link(social.whatsapp)&&<a className="plain" href={social.whatsapp+'?text='+encodeURIComponent(t('Bonjour '+site.name+', je voudrais des renseignements sur ','أريد معلومات عن ','Hello '+site.name+', I would like information about ')+product.name)}><Logo art="whatsapp"/>{t('Poser une question','استفسر عن العرض',"Ask a question")}</a>}
  </div></>}
  {dialog==='bag'&&<div className="pad"><h2>{t('Mon panier','سلة المشتريات',"My cart")}</h2>
@@ -162,14 +179,7 @@ export default function Page(){
  {!live&&<p className="hint">{t('Essai sur cet appareil. Aucun paiement ni livraison.','تجربة على هذا الجهاز دون دفع أو تسليم.',"Local simulation. No payment or delivery.")}</p>}
  <button disabled={busy||(live&&(!complete||!methods.length))} className="btn full" onClick={()=>{if(live){pay(methods[0].name);open('pay')}else place(new FormData())}}>{live?t('Passer au paiement','الدفع',"Continue to payment"):t('Simuler la commande','تجربة الطلب',"Simulate order")}</button></>:<p>{t('Votre panier est vide.','سلتك فارغة.',"Your cart is empty.")}</p>}
  <button className="plain" onClick={()=>open('')}>{t('Continuer mes achats','متابعة التسوق',"Continue shopping")}</button></div>}
- {dialog==='pay'&&live&&<form className="pad" onSubmit={e=>{e.preventDefault();place(new FormData(e.currentTarget))}}><h2>{t('Paiement','الدفع',"Payment")}</h2>
- <p>{t('Total à régler','المبلغ الإجمالي',"Amount due")} <b>{money(total)}</b></p>
- <label>{t('E-mail de livraison','بريد التسليم',"Delivery email")}<input type="email" required maxLength={200} name="email"/></label>
- <label>{t('Mode de paiement','طريقة الدفع',"Payment method")}<select disabled={busy} value={method} onChange={e=>pay(e.target.value)}>{methods.map(m=><option key={m.name}>{m.name}</option>)}</select></label>
- <p className="hint">{chosen?.details}</p>{copy('conditions')&&<p>{copy('conditions')}</p>}
- <label>{t('Référence du transfert','رقم التحويل',"Transfer reference")}<input required minLength={3} maxLength={90} name="ref"/></label>
- <p>{t('Livraison par e-mail après vérification manuelle.','التسليم عبر البريد بعد التحقق من التحويل.',"Email delivery after manual payment verification.")}</p>
- <ReceiptInput key={method} language={language} required={chosen?.receiptRequired} disabled={busy}/></form>}
+ {dialog==='pay'&&live&&<div className="pad"><h2>{t('Paiement','الدفع',"Payment")}</h2><p>{t('Total à régler','المبلغ الإجمالي',"Amount due")} <b>{money(total)}</b></p>{paymentForm(total)}</div>}
  {dialog==='success'&&order&&<div className="pad receipt"><CheckCircle2/><h2>{order.code.startsWith('TEST-')?t('Essai enregistré','تمت التجربة',"Simulation saved"):t('Commande reçue','تم استلام الطلب',"Order received")}</h2>
  <p>{t('Gardez ce code pour le suivi.','احتفظ بهذا الرمز لتتبع الطلب.',"Keep this code to track your order.")}</p><button className="copy" onClick={async()=>{try{await navigator.clipboard.writeText(order.code);message(t('Code copié','تم النسخ',"Code copied"))}catch{message(t('Copiez ce numéro','انسخ الرمز',"Copy this code"))}}}>{order.code}<Copy/></button><button className="btn full" onClick={()=>open('track')}>{t('Suivre ma commande','تتبع طلبي',"Track my order")}</button></div>}
  {dialog==='track'&&<div className="pad"><h2>{t('Suivi de commande','تتبع الطلب',"Order tracking")}</h2><form onSubmit={e=>{e.preventDefault();track()}}><label>{t('Code de commande','رمز الطلب',"Order code")}<input dir="ltr" required maxLength={50} value={code} onChange={e=>{setCode(e.target.value);setOrder(null)}}/></label><button className="btn full" disabled={busy}>{t('Vérifier','تحقق',"Check")}</button></form>

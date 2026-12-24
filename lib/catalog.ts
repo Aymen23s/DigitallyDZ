@@ -47,7 +47,7 @@ export const texts = {
 }
 export const settings = {
   name:'Digitally DZ', logo:'', accent:'#9af6bd', background:'#05281f',
-  font:'Fraunces', rounding:24, rotation:5.5, language:'fr',
+  font:'Fraunces', rounding:24, rotation:1.2, language:'fr',
   links:{...social}, labels:categories.map(row=>row.slice()),
   text:texts, faq:[] as {q:string[],a:string[]}[], standardFaq:true
 }
@@ -68,7 +68,7 @@ export function hydrate(source:Store){
    const ar=copy&&p.ar===initial?.ar?copy.ar:p.ar
    return {...p,fr,ar,en:p.en??(copy&&p.fr===initial?.fr?copy.en:''),features:structuredClone(p.features??copy?.features??{fr:[],ar:[],en:[]}),plans:p.plans.map(o=>({...o,en:o.en??englishDuration(o.label)}))}
   })
-  return {...source,products,site:{...site,...saved,text:base,labels:(saved?.labels||site.labels).map((v,i)=>triple(v,site.labels[i])),faq:(saved?.faq||site.faq).map(v=>({q:triple(v.q),a:triple(v.a)})),links:{...site.links,...saved?.links}}}
+  return {...source,products,site:{...site,...saved,rotation:saved?.rotation===5.5||saved?.rotation===0?1.2:(saved?.rotation??site.rotation),text:base,labels:(saved?.labels||site.labels).map((v,i)=>triple(v,site.labels[i])),faq:(saved?.faq||site.faq).map(v=>({q:triple(v.q),a:triple(v.a)})),links:{...site.links,...saved?.links}}}
 }
 export function link(value?:string){
   if(!value)return ''

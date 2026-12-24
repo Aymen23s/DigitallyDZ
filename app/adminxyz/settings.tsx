@@ -55,7 +55,7 @@ export function Editor({site:s,tab,edit}:{site:Site,tab:number,edit:()=>void}){
  <label>Accent clair<input type="color" value={s.accent} onChange={e=>{s.accent=e.target.value;edit()}}/></label>
  <label>Police des titres<select value={s.font} onChange={e=>{s.font=e.target.value;edit()}}><option>Fraunces</option><option>Outfit</option></select></label>
  <label>Arrondi · {s.rounding} px<input type="range" min={0} max={36} value={s.rounding} onChange={e=>{s.rounding=+e.target.value;edit()}}/></label>
- <label>Carrousel automatique<select value={s.rotation} onChange={e=>{s.rotation=+e.target.value;edit()}}>{[0,3,5.5,8,12].map(v=><option value={v} key={v}>{v?v+' s':'Désactivé'}</option>)}</select></label></div>
+ <label>Carrousel automatique<select value={s.rotation} onChange={e=>{s.rotation=+e.target.value;edit()}}>{[1.2,2,3,8,12].map(v=><option value={v} key={v}>{v?v+' s':'Désactivé'}</option>)}</select></label></div>
  <button onClick={()=>{const {background,accent,font,rounding,rotation}=settings;Object.assign(s,{background,accent,font,rounding,rotation});edit()}}>Rétablir le style initial</button>
  <h2>Réseaux sociaux</h2><p>Effacez un lien pour masquer son icône. Utilisez un lien wa.me pour WhatsApp.</p>
  <div className="pair">{(Object.keys(s.links) as (keyof Site['links'])[]).map(k=><label key={k}>{k}<input maxLength={360} type="url" value={s.links[k]} onChange={e=>{s.links[k]=e.target.value.trim();edit()}}/></label>)}</div>
