@@ -3,7 +3,7 @@
 Bilingual subscription catalog for Algeria, with a Next.js storefront, a Supabase-backed owner dashboard, and a browser-only pricing worksheet.
 
 - `/` offers search, category filters, saved products, plans, a basket and order tracking.
-- `/admin` signs in through Supabase Auth. Store and order access is restricted by Postgres RLS. The existing installation uses the portfolio owner's verified account.
+- `/adminxyz` signs in through Supabase Auth. Store and order access is restricted by Postgres RLS. The existing installation uses the portfolio owner's verified account.
 - `/tarifs` saves proposed prices locally for copying. It never publishes or sends the draft.
 
 ## Development

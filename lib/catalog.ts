@@ -1,7 +1,7 @@
 export type Plan={label:string,ar:string,price:number|null,enabled:boolean}
-export type Product={id:string,name:string,art:string,category:number,fr:string,ar:string,plans:Plan[],visible:boolean}
+export type Product={image?:string,featured?:boolean,id:string,name:string,art:string,category:number,fr:string,ar:string,plans:Plan[],visible:boolean}
 export type Payment={name:string,details:string,enabled:boolean}
-export type Store={products:Product[],methods:Payment[],open:boolean}
+export type Store={site?:Site,products:Product[],methods:Payment[],open:boolean}
 export type Order={code:string,created_at:string,products:{name:string,label:string,price:number}[],total:number,customer:string,method:string,reference:string,status:number}
 export const categories=[['Tout','الكل'],['Streaming','المشاهدة'],['Intelligence artificielle','الذكاء الاصطناعي'],['Création','التصميم'],['Réseaux sociaux','التواصل'],['Autres','أخرى']]
 export const steps=[['À vérifier','قيد المراجعة'],['Paiement vérifié','تم الدفع'],['Livrée','تم التسليم'],['Refusée','مرفوض']]
@@ -31,3 +31,36 @@ export const supaUrl=process.env.NEXT_PUBLIC_SUPABASE_URL
 export const publishable=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 export const ready=Boolean(supaUrl&&publishable)
 export const sales=process.env.NEXT_PUBLIC_ALLOW_SALES==='true'
+
+export const texts = {
+  badge:['Boutique numérique algérienne','متجر رقمي جزائري'],
+  heading:['Vos abonnements','كل اشتراكاتك'],
+  accent:['au même endroit.','في مكان واحد.'],
+  intro:['Streaming, IA, création et réseaux sociaux. Choisissez votre formule en dinars algériens.','مشاهدة، ذكاء اصطناعي، تصميم وشبكات اجتماعية. اختر عرضك بالدينار الجزائري.'],
+  button:['Explorer le catalogue','تصفّح العروض'],
+  catalog:['Les abonnements','الاشتراكات'],
+  help:['Une question ?','لديك سؤال؟'],
+  notice:['',''],
+  footer:['',''],
+  conditions:['','']
+}
+export const settings = {
+  name:'Digitally DZ', logo:'', accent:'#9af6bd', background:'#05281f',
+  font:'Fraunces', rounding:24, rotation:5.5, language:'fr',
+  links:{...social}, labels:categories.map(row=>row.slice()),
+  text:texts, faq:[] as {q:string[],a:string[]}[], standardFaq:true
+}
+export type Site = typeof settings
+export const highlighted=['netflix','chatgpt','prime','canva','snapchat','telegram']
+export function hydrate(source:Store){
+  const site=structuredClone(settings),saved=source.site
+  return {...source,site:{...site,...saved,text:{...site.text,...saved?.text},links:{...site.links,...saved?.links}}}
+}
+export function link(value?:string){
+  if(!value)return ''
+  try{const u=new URL(value);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href}catch{}
+  return ''
+}
+export function imageUrl(value?:string){
+  return value?.match(/^data:image\/(webp|png|jpeg);base64,[a-z0-9+/=]+$/i)?value:link(value)
+}

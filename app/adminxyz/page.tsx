@@ -1,16 +1,26 @@
 'use client'
 import {createClient} from '@supabase/supabase-js'
-import {useState,useEffect,useRef} from 'react'
+import {Editor,CategoryEditor,Picture,Sort} from './settings'
+import {createElement,useState,useEffect,useRef} from 'react'
 import {Brand,Cover} from '../art'
-import {categories,defaults,money,ready,sales,steps,supaUrl,publishable,type Product,type Order,type Store} from '../../lib/catalog'
+import {hydrate,highlighted,link,imageUrl,defaults,money,ready,sales,steps,supaUrl,publishable,type Product,type Order,type Store} from '../../lib/catalog'
 import {Plus,Trash2,Save,LogOut,Check,RotateCcw} from 'lucide-react'
-import './panel.css'
+import '../panel.css'
 const art=[...defaults.products.map(p=>p.art),'other']
 const db=ready?createClient(supaUrl!,publishable!,{auth:{storageKey:'digitally-owner',detectSessionInUrl:false}}):null
 const errorText='Session expirée ou accès refusé. Reconnectez-vous.'
 export default function Admin(){
- const [config,set]=useState<Store>(),[tab,go]=useState(0),[rev,revision]=useState(0),[busy,wait]=useState(false),[info,note]=useState(''),[changed,dirty]=useState(false),[orders,saveOrders]=useState<Order[]>([]),[search,find]=useState('')
- const mounted=useRef(true)
+ const [config,set]=useState<ReturnType<typeof hydrate>>(),[tab,go]=useState(0),[rev,revision]=useState(0),[busy,wait]=useState(false),[info,note]=useState(''),[changed,dirty]=useState(false),[orders,saveOrders]=useState<Order[]>([]),[search,find]=useState('')
+ const mounted=useRef(true),preview=useRef<HTMLDialogElement>(null),frame=useRef<HTMLIFrameElement>(null)
+ function sendPreview(){
+  if(!config)return
+  frame.current?.contentWindow?.postMessage({kind:'show-store',store:{...config,open:false,methods:[],products:config.products.filter(p=>p.visible)}},location.origin)
+ }
+ useEffect(()=>{
+  function handle(e:MessageEvent){if(e.origin===location.origin&&e.source===frame.current?.contentWindow&&e.data==='preview-ready')sendPreview()}
+  window.addEventListener('message',handle)
+  return()=>window.removeEventListener('message',handle)
+ },[config])
  async function load(){
  if(!db)return
  wait(true)
@@ -18,7 +28,7 @@ export default function Admin(){
  const {data,error}=await db.from('dz_store').select('data,revision').eq('id',1).single()
  if(!data||error){set(undefined);note(errorText);return}
  if(!mounted.current)return
- set(data.data);revision(data.revision);dirty(false);note('')
+ set(hydrate(data.data));revision(data.revision);dirty(false);note('')
  await refresh()
  }catch{note('Connexion interrompue. Réessayez.')}finally{wait(false)}
  }
@@ -45,7 +55,11 @@ export default function Admin(){
  function remove(p:Product){if(confirm('Retirer « '+p.name+' » du catalogue ?')){config!.products=config!.products.filter(x=>x.id!==p.id);edit()}}
  async function save(){
  if(!config||!db||busy)return
- const {products,methods,open}=config
+ const {products,methods,open,site}=config
+ if(!site.name.trim()||[site.text.heading,site.text.button,site.text.catalog,...site.labels,...site.faq.flatMap(f=>[f.q,f.a])].some(v=>!v[0].trim()))return note('Complétez les noms, titres et questions en français.')
+ if(Object.values(site.links).some(x=>x&&!link(x))||[site.logo,...products.map(x=>x.image)].some(x=>x&&!imageUrl(x)))return note('Utilisez des liens HTTPS valides.')
+ if(site.links.whatsapp&&!/^https:\/\/wa\.me\/\d+\/?$/.test(site.links.whatsapp))return note('WhatsApp · utilisez https://wa.me/ suivi du numéro international.')
+ if(new Blob([JSON.stringify(config)]).size>1500000)return note('Images trop volumineuses. Remplacez certaines images par des liens HTTPS.')
  if(products.some(p=>!p.name.trim()||p.plans.some(o=>!o.label.trim()||o.price!==null&&(!Number.isSafeInteger(o.price)||o.price<=0))))return note('Vérifiez les noms, les durées et les prix. Laissez vide un prix inconnu.')
  if(methods.some(m=>!m.name.trim()||m.enabled&&!m.details.trim())||new Set(methods.map(m=>m.name.trim().toLowerCase())).size!==methods.length)return note('Indiquez un nom unique et les instructions de chaque mode actif.')
  if(open&&(!sales||!methods.some(m=>m.enabled)||!products.some(p=>p.visible&&p.plans.some(x=>x.enabled&&x.price))))return note('Il faut au moins une formule tarifée et un moyen de paiement actif.')
@@ -54,7 +68,7 @@ export default function Admin(){
  const {data,error}=await db.from('dz_store').update({data:config,revision:rev+1}).eq('id',1).eq('revision',rev).select('revision')
  if(error||!data?.length)return note('Non enregistré. La version a changé ou la session a expiré. Actualisez avant de modifier.')
  revision(data[0].revision);dirty(false);note('Modifications enregistrées. Rechargez la boutique pour les voir.')
- }finally{wait(false)}
+ }catch{note('Enregistrement impossible. Vérifiez votre connexion.')}finally{wait(false)}
  }
  async function advance(o:Order,n:number){
  if(!db||busy||!confirm(['','Avez-vous vérifié la réception des fonds sur votre compte ?','Avez-vous envoyé le produit au client ?','Refuser la commande ?'][n]))return
@@ -64,7 +78,7 @@ export default function Admin(){
  }
  const paid=orders.filter(o=>o.status===1||o.status===2)
  return <div className="admin">
- <header><div className="wrap bar"><Brand/><a href="/">Boutique</a>{config&&<button onClick={async()=>{if(!changed||confirm('Abandonner les modifications ?')){await db?.auth.signOut({scope:'local'});set(undefined);saveOrders([])}}}><LogOut/>Déconnexion</button>}</div></header>
+ <header><div className="wrap bar"><Brand/><a href="/">Boutique</a>{createElement("xyz-theme")}{config&&<button onClick={async()=>{if(!changed||confirm('Abandonner les modifications ?')){await db?.auth.signOut({scope:'local'});set(undefined);saveOrders([])}}}><LogOut/>Déconnexion</button>}</div></header>
  {!config?<form className="signin" onSubmit={e=>{e.preventDefault();login(new FormData(e.currentTarget))}}>
  <h1>Administration</h1><p>Connectez-vous avec le compte propriétaire de votre portfolio.</p>
  <label>E-mail<input required name="email" type="email" autoComplete="username"/></label>
@@ -74,17 +88,24 @@ export default function Admin(){
  </form>:<div className="wrap desk">
  <h1>Gestion de la boutique</h1><p>{sales&&config.open?'Commandes ouvertes':'Mode aperçu · Aucun paiement réel'}</p>
  <div className="metrics">{[['En ligne',config.products.filter(p=>p.visible).length],['À vérifier',orders.filter(o=>o.status===0).length],['À livrer',orders.filter(o=>o.status===1).length],['Encaissé',money(paid.reduce((sum,o)=>sum+o.total,0))]].map(([k,v])=><section key={k}>{k}<strong>{v}</strong></section>)}</div>
- <div className="panelnav">{['Produits','Commandes','Paiements'].map((s,i)=><button aria-pressed={tab===i} key={s} onClick={()=>go(i)}>{s}</button>)}</div>
- <fieldset disabled={busy}>
+ <div className="panelnav">{['Produits','Commandes','Paiements','Vitrine','Style et liens','FAQ'].map((s,i)=><button aria-pressed={tab===i} key={s} onClick={()=>go(i)}>{s}</button>)}</div>
+ <fieldset key={tab} disabled={busy}>
+ {tab>=3&&<Editor tab={tab} site={config.site} edit={edit}/>}
  {tab===0&&<>
  <div className="spread"><p>Un prix vide affiche « Tarif à venir ». Le formulaire de tarifs est indépendant.</p><a href="/tarifs" target="_blank">Grille à remplir</a></div>
- {config.products.map(p=><details key={p.id}><summary><Cover art={p.art}/><div>{p.name||'Nouveau produit'}<small>{p.plans.filter(o=>o.enabled).length} formule(s) · {p.visible?'Visible':'Masqué'}</small></div><Plus/></summary>
+ <CategoryEditor s={config.site} edit={edit} remove={i=>{
+ if(config.products.some(p=>p.category===i)){note('Déplacez les produits de cette catégorie avant de la supprimer.');return}
+ config.site.labels.splice(i,1);config.products.forEach(p=>{if(p.category>i)p.category--});edit()}}/>
+ {config.products.map((p,i)=><details key={p.id}><summary><Cover art={p.art} image={p.image}/><div>{p.name||'Nouveau produit'}<small>{p.plans.filter(o=>o.enabled).length} formule(s) · {p.visible?'Visible':'Masqué'}</small></div><Plus/></summary>
+ <div className="spread"><Sort items={config.products} index={i} edit={edit}/><button onClick={()=>{config.products.splice(i+1,0,{...structuredClone(p),id:crypto.randomUUID(),name:p.name+' · copie',visible:false,featured:false});edit()}}>Dupliquer</button></div>
  <div className="fields">
  <label>Nom<input maxLength={65} value={p.name} onChange={e=>{p.name=e.target.value;edit()}}/></label>
  <label>Visuel<select value={p.art} onChange={e=>{p.art=e.target.value;edit()}}>{art.map(x=><option key={x}>{x}</option>)}</select></label>
- <label>Catégorie<select value={p.category} onChange={e=>{p.category=Number(e.target.value);edit()}}>{categories.slice(1).map(([k],i)=><option key={k} value={i+1}>{k}</option>)}</select></label>
+ <label>Catégorie<select value={p.category} onChange={e=>{p.category=Number(e.target.value);edit()}}>{config.site.labels.slice(1).map(([k],i)=><option key={k} value={i+1}>{k}</option>)}</select></label>
  <label>Description française<textarea maxLength={200} value={p.fr} onChange={e=>{p.fr=e.target.value;edit()}}/></label>
  <label>Description arabe<textarea dir="rtl" maxLength={200} value={p.ar} onChange={e=>{p.ar=e.target.value;edit()}}/></label></div>
+ <Picture title="Image du produit" value={p.image} save={v=>{p.image=v;edit()}}/>
+ <label><input type="checkbox" checked={p.featured??highlighted.includes(p.art)} onChange={e=>{p.featured=e.target.checked;edit()}}/> Mettre à la une (les six premiers produits sélectionnés)</label>
  <label><input type="checkbox" checked={p.visible} onChange={()=>{p.visible=!p.visible;edit()}}/> Visible en boutique</label>
  <h3>Formules</h3>
  {p.plans.map((o,j)=><div className="tier" key={j}>
@@ -92,11 +113,11 @@ export default function Admin(){
  <label>En arabe<input dir="rtl" value={o.ar} maxLength={85} onChange={e=>{o.ar=e.target.value;edit()}}/></label>
  <label>Prix en DA<input type="number" min={1} value={o.price??''} onChange={e=>{o.price=e.target.value?Number(e.target.value):null;edit()}}/></label>
  <label><input type="checkbox" checked={o.enabled} onChange={()=>{o.enabled=!o.enabled;edit()}}/> Active</label>
- <button aria-label="Supprimer la formule" onClick={()=>{p.plans.splice(j,1);edit()}}><Trash2/></button>
+ <div className="spread"><Sort items={p.plans} index={j} edit={edit}/><button aria-label="Supprimer la formule" onClick={()=>{p.plans.splice(j,1);edit()}}><Trash2/></button></div>
  </div>)}
  <div className="spread"><button onClick={()=>{p.plans.push({label:'',ar:'',enabled:true,price:null});edit()}}><Plus/>Formule</button><button className="red" onClick={()=>remove(p)}><Trash2/>Retirer le produit</button></div>
  </details>)}
- <button className="btn outline" onClick={()=>{config.products.push({name:'',id:crypto.randomUUID(),category:5,art:'other',ar:'',fr:'',visible:false,plans:[]});edit()}}><Plus/>Ajouter un produit</button>
+ <button className="btn outline" onClick={()=>{config.products.push({name:'',id:crypto.randomUUID(),category:config.site.labels.length-1,art:'other',ar:'',fr:'',visible:false,plans:[]});edit()}}><Plus/>Ajouter un produit</button>
  </>}
  {tab===1&&<>
  <div className="spread"><label>Rechercher<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="E-mail, référence, produit…"/></label><button onClick={refresh}><RotateCcw/>Actualiser</button></div>
@@ -111,7 +132,11 @@ export default function Admin(){
  <label><input type="checkbox" disabled={!sales} checked={config.open&&sales} onChange={()=>{config.open=!config.open;edit()}}/> Ouvrir les commandes réelles</label>
  {!sales&&<p className="hint">Les ventes sont désactivées sur cet hébergement de démonstration.</p>}</>}
  </fieldset>
- <div className="commit"><div role="status">{info||(changed?'Modifications non enregistrées':'')}</div><button className="btn" onClick={save} disabled={!changed||busy}>{changed?<Save/>:<Check/>}{busy?'Patientez…':'Enregistrer'}</button></div>
+ <dialog className="preview" ref={preview} onClose={()=>{if(frame.current)frame.current.src='about:blank'}}>
+ <div className="spread"><span>Aperçu privé · Commandes désactivées</span><button onClick={()=>preview.current?.close()}>Fermer</button></div>
+ <iframe ref={frame} title="Aperçu de la boutique" src="about:blank"/></dialog>
+ <div className="commit"><div role="status">{info||(changed?'Modifications non enregistrées':'')}</div><button onClick={()=>{if(frame.current)frame.current.src='/?preview=1';preview.current?.showModal()}}>Aperçu</button>
+ <button className="btn" onClick={save} disabled={!changed||busy}>{changed?<Save/>:<Check/>}{busy?'Patientez…':'Enregistrer'}</button></div>
  </div>}
  </div>
 }

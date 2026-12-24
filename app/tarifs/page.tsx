@@ -1,9 +1,9 @@
 'use client'
-import {useEffect,useState} from 'react'
+import {createElement,useEffect,useState} from 'react'
 import {defaults} from '../../lib/catalog'
 import {Brand} from '../art'
 import {Copy,Plus,Trash2} from 'lucide-react'
-import '../admin/panel.css'
+import '../panel.css'
 type Row={plan:string,price:string}
 type Entry={name:string,rows:Row[],notes:string}
 const initial:Entry[]=defaults.products.map(p=>({name:p.name,rows:p.plans.length?p.plans.map(x=>({plan:x.label,price:''})):[{plan:'',price:''}],notes:''}))
@@ -17,7 +17,7 @@ export default function PriceSheet(){
  show(out)
  try{await navigator.clipboard.writeText(out);note('Copié. Collez la liste dans la conversation.')}catch{note('Sélectionnez le texte ci-dessous pour le copier.')}
  }
- return <main className="admin"><header><div className="bar wrap"><Brand/><a href="/">Boutique</a></div></header>
+ return <main className="admin"><header><div className="bar wrap"><Brand/><a href="/">Boutique</a>{createElement("xyz-theme")}</div></header>
  <div className="wrap desk">
  <h1>Formules et tarifs</h1>
  <p>Modifiez les durées proposées et saisissez vos prix de vente en DA. Ajoutez le type d’accès, le délai de livraison et la garantie. Supprimez les formules indisponibles.</p>

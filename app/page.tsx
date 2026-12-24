@@ -1,10 +1,10 @@
 'use client'
-import {useState,useRef,useEffect} from 'react'
+import {createElement,type CSSProperties,useState,useRef,useEffect} from 'react'
 import {AnimatePresence,MotionConfig,motion,useReducedMotion} from 'motion/react'
-import {Check,ChevronRight,Copy,Heart,Languages,Layers,LifeBuoy,MessagesSquare,PackageCheck,Palette,Search,ShoppingBag,Sparkles,Trash2,Tv,UserRound,X,Plus,CheckCircle2,Menu,ArrowDown} from 'lucide-react'
+import {Check,ChevronRight,Copy,Heart,Languages,Layers,LifeBuoy,MessagesSquare,PackageCheck,Palette,Search,ShoppingBag,Sparkles,Trash2,Tv,X,Plus,CheckCircle2,Menu,ArrowDown} from 'lucide-react'
 import {Brand,Cover,Logo} from './art'
 import {Orbit} from './hero'
-import {defaults,fromPrice,steps,money,sales,social,categories,ready,type Store,type Order,type Product} from '../lib/catalog'
+import {defaults,fromPrice,steps,money,sales,link,hydrate,highlighted,ready,type Store,type Order,type Product} from '../lib/catalog'
 type Line={id:string,plan:number,label:string,price:number|null}
 const categoriesIcons=[Layers,Tv,Sparkles,Palette,MessagesSquare,ShoppingBag]
 const support=['whatsapp','telegram','facebook','tiktok'] as const
@@ -19,20 +19,32 @@ function tilt(e:React.PointerEvent<HTMLElement>){
 }
 function reset(e:React.PointerEvent<HTMLElement>){e.currentTarget.style.removeProperty('--rx');e.currentTarget.style.removeProperty('--ry')}
 export default function Page(){
- const [store,setStore]=useState<Store>(defaults),[ar,setAr]=useState(false),[query,search]=useState(''),[fav,like]=useState<string[]>([]),[bag,pack]=useState<Line[]>([]),[category,filter]=useState(0),[onlyFav,subset]=useState(false)
+ const [store,setStore]=useState(()=>hydrate(defaults)),[ar,setAr]=useState(false),[query,search]=useState(''),[fav,like]=useState<string[]>([]),[bag,pack]=useState<Line[]>([]),[category,filter]=useState(0),[onlyFav,subset]=useState(false)
  const [dialog,view]=useState(''),[id,choose]=useState(''),[plan,select]=useState(-1),[method,pay]=useState(''),[notice,tell]=useState(''),[code,setCode]=useState(''),[order,setOrder]=useState<Order|null>(null),[busy,wait]=useState(false),[offline,warn]=useState(false)
+ const site=store.site, social=site.links, local=(pair:string[])=>ar&&pair[1]?pair[1]:pair[0]
+ const copy=(k:keyof typeof site.text)=>local(site.text[k])
  const modal=useRef<HTMLDialogElement>(null),toast=useRef<ReturnType<typeof setTimeout>|null>(null),reduced=useReducedMotion()
  const t=(f:string,a:string)=>ar?a:f
  function message(s:string){tell(s);if(toast.current)clearTimeout(toast.current);toast.current=setTimeout(()=>tell(''),2800)}
  function open(s:string){view(s);if(s==='track')setOrder(null);if(!s)modal.current?.close();else {modal.current?.showModal();if(modal.current)modal.current.scrollTop=0}}
  useEffect(()=>{
  like(read('saved',[]));pack(read('bag',[]));setAr(read('ar',false));setCode(read('last',''))
- if(ready)fetch('/api/store',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();setStore(await r.json())}).catch(()=>warn(true))
+ function apply(data:Store){
+ const current=hydrate(data);setStore(current)
+ setAr(read('ar',current.site.language==='ar'))
+ document.title=current.site.name+' — '+current.site.text.catalog[0]
+ }
+ if(window.parent!==window&&new URLSearchParams(location.search).get('preview')==='1'){
+ const receive=(e:MessageEvent)=>{if(e.source===parent&&e.origin===location.origin&&e.data?.kind==='show-store')apply({...e.data.store,open:false,methods:[]})}
+ window.addEventListener('message',receive);parent.postMessage('preview-ready',location.origin)
+ return()=>window.removeEventListener('message',receive)
+ }
+ if(ready)fetch('/api/store',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();apply(await r.json())}).catch(()=>warn(true))
  return()=>{if(toast.current)clearTimeout(toast.current)}
  },[])
  useEffect(()=>{document.documentElement.lang=ar?'ar':'fr';document.documentElement.dir=ar?'rtl':'ltr'},[ar])
  const products=store.products.filter(p=>p.visible)
- const featured=['netflix','chatgpt','prime','canva','snapchat','telegram'].map(k=>products.find(p=>p.art===k)).filter((p):p is Product=>!!p)
+ const featured=products.filter(p=>p.featured??highlighted.includes(p.art)).slice(0,6)
  const product=products.find(p=>p.id===id)
  const show=(p:Product)=>{choose(p.id);select(firstPlans(p));open('product')}
  const proposal=product?.plans[plan]
@@ -76,56 +88,59 @@ export default function Page(){
  }
  function favorites(){subset(!onlyFav);filter(0);search('');document.querySelector('#catalogue')?.scrollIntoView()}
  const links=<><a href="#catalogue" onClick={()=>{open('');subset(false);filter(0);search('')}}>{t('Boutique','المتجر')}</a><button onClick={()=>open('track')}>{t('Suivre ma commande','تتبع طلبي')}</button><a href="#aide" onClick={()=>open('')}>{t('Aide','المساعدة')}</a></>
- const socials=<div className="socials">{support.map(s=><a key={s} aria-label={s} href={social[s]} target="_blank" rel="noreferrer"><Logo art={s}/></a>)}</div>
- const faq=[
+ const socials=<div className="socials">{support.filter(s=>link(social[s])).map(s=><a key={s} aria-label={s} href={social[s]} target="_blank" rel="noreferrer"><Logo art={s}/></a>)}</div>
+ const originalFaq=[
  [t('Comment choisir ma formule ?','كيف أختار العرض؟'),t('Ouvrez la fiche du service, comparez les durées et ajoutez la formule souhaitée à votre panier.','افتح صفحة الخدمة وقارن المدد المتاحة ثم أضف العرض إلى السلة.')],
  [t('Comment régler ma commande ?','كيف أدفع؟'),live?t('Au moment du paiement, choisissez votre moyen de transfert et renseignez la référence. Nous vérifions le versement avant la livraison.','اختر طريقة الدفع وأدخل مرجع التحويل. نتحقق من الدفع قبل التسليم.'):t('Le catalogue est en aperçu. Vous pouvez simuler une commande sans paiement ni envoi de coordonnées.','المتجر في وضع المعاينة. يمكنك تجربة الطلب دون دفع أو إرسال معلوماتك.')],
  [t('Comment suivre ma commande ?','كيف أتتبع طلبي؟'),t('Conservez le code affiché à la confirmation et saisissez-le dans « Suivre ma commande ». Les essais restent sur cet appareil.','احتفظ برمز التأكيد وأدخله في «تتبع طلبي». الطلبات التجريبية محفوظة على جهازك فقط.')],
  [t('Le renouvellement est-il automatique ?','هل يتم التجديد تلقائياً؟'),t('Non. Vous choisissez une durée et vous pouvez repasser commande à la fin de votre formule.','لا. اختر المدة التي تناسبك وجدّد طلبك عند انتهاء الاشتراك.')]]
- return <MotionConfig reducedMotion="user"><main dir={ar?'rtl':'ltr'} lang={ar?'ar':'fr'}>
- <header><div className="wrap bar"><Brand/><nav>{links}</nav>
- <div className="tools">
+ const faq=[...site.faq.map(v=>[local(v.q),local(v.a)]),...(site.standardFaq?originalFaq:[])]
+ const vars={'--mint':site.accent,'--pine':site.background,'--r-lg':site.rounding+'px',...(site.font==='Outfit'?{'--font-display':'var(--font-body)'}:{})} as CSSProperties
+ return <MotionConfig reducedMotion="user"><main className="store" style={vars} dir={ar?'rtl':'ltr'} lang={ar?'ar':'fr'}>
+ <header><div className="wrap bar"><Brand site={site}/><nav>{links}</nav>
+ <div className="tools">{createElement("xyz-theme")}
  <button className="locale" onClick={()=>{put('ar',!ar);setAr(!ar)}}><Languages/>{ar?'FR':'العربية'}</button>
  <button aria-label={t('Favoris','المفضلة')} aria-pressed={onlyFav} onClick={favorites}><Heart fill={onlyFav?'currentColor':'none'}/>{fav.length>0&&<sup>{fav.length}</sup>}</button>
  <button className="basket" onClick={()=>open('bag')} aria-label={t('Panier','السلة')}><ShoppingBag/><span>{t('Panier','السلة')}</span><motion.b key={cart.length} initial={{scale:.65}} animate={{scale:1}}>{cart.length}</motion.b></button>
  <button className="menu" aria-label={ar?"القائمة":"Menu"} onClick={()=>open('nav')}><Menu/></button>
  </div></div></header>
+ {copy('notice')&&<div className="announcement">{copy('notice')}</div>}
  <section className="hero">
- <div className="wrap billboard">
- <div className="pitch"><div className="kicker"><i/>{t('Boutique numérique algérienne','متجر رقمي جزائري')}</div>
- <h1>{t('Vos abonnements','كل اشتراكاتك')}<br/><em>{t('au même endroit.','في مكان واحد.')}</em></h1>
- <p>{t('Streaming, IA, création et réseaux sociaux. Choisissez votre formule en dinars algériens.','مشاهدة، ذكاء اصطناعي، تصميم وشبكات اجتماعية. اختر عرضك بالدينار الجزائري.')}</p>
- <a href="#catalogue" className="btn mint" onClick={()=>{filter(0);search('');subset(false)}}>{t('Explorer le catalogue','تصفّح العروض')}<ArrowDown/></a></div>
- <Orbit items={featured.length?featured:products.slice(0,6)} show={show} ar={ar}/>
+ <div className={featured.length?'wrap billboard':'wrap billboard solo'}>
+ <div className="pitch"><div className="kicker"><i/>{copy('badge')}</div>
+ <h1>{copy('heading')}<br/><em>{copy('accent')}</em></h1>
+ <p>{copy('intro')}</p>
+ <a href="#catalogue" className="btn mint" onClick={()=>{filter(0);search('');subset(false)}}>{copy('button')}<ArrowDown/></a></div>
+ <Orbit rotation={site.rotation} items={featured} show={show} ar={ar}/>
  </div></section>
  <section className="wrap catalog" id="catalogue">
- <div className="heading"><h2>{onlyFav?t('Mes favoris','مفضلتي'):t('Les abonnements','الاشتراكات')} <small>{active.length}</small></h2>
+ <div className="heading"><h2>{onlyFav?t('Mes favoris','مفضلتي'):copy('catalog')} <small>{active.length}</small></h2>
  <label className="search"><Search/><input type="search" aria-label={t('Rechercher','البحث')} placeholder={t('Rechercher un service…','ابحث عن خدمة…')} value={query} onChange={e=>search(e.target.value)}/></label></div>
- <div className="filters">{categories.map((labels,k)=>{const Icon=categoriesIcons[k]
- return (!k||products.some(p=>p.category===k))&&<button key={k} aria-pressed={category===k} onClick={()=>filter(k)}>{category===k&&<motion.i layoutId="filter" transition={{type:'spring',damping:28,stiffness:340}}/>}<Icon/><span>{labels[+ar]}</span></button>})}</div>
+ <div className="filters">{site.labels.map((labels,k)=>{const Icon=categoriesIcons[k]||Layers
+ return (!k||products.some(p=>p.category===k))&&<button key={k} aria-pressed={category===k} onClick={()=>filter(k)}>{category===k&&<motion.i layoutId="filter" transition={{type:'spring',damping:28,stiffness:340}}/>}<Icon/><span>{local(labels)}</span></button>})}</div>
  {offline&&<p role="alert">{t('Connexion indisponible. Aperçu du catalogue.','الاتصال غير متاح. هذه معاينة فقط.')}</p>}
  <motion.div layout className="grid"><AnimatePresence mode="popLayout" initial={false}>{active.map((p,i)=>{
  const saved=fav.includes(p.id),min=fromPrice(p)
  return <motion.article key={p.id} layout className="cardSlot" initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} exit={{opacity:0,scale:.94}} transition={{duration:reduced?0:.26,delay:Math.min(i*.025,.12)}} onPointerMove={tilt} onPointerLeave={reset} onPointerCancel={reset}>
  <div className="product-card" style={{animationDelay:Math.min(i,4)*65+'ms'}}>
- <button className="product" onClick={()=>show(p)}><Cover art={p.art}/><div className="pc-body"><h3 dir="auto">{p.name}</h3><p>{ar?p.ar:p.fr}</p>
+ <button className="product" onClick={()=>show(p)}><Cover art={p.art} image={p.image}/><div className="pc-body"><h3 dir="auto">{p.name}</h3><p>{ar&&p.ar?p.ar:p.fr}</p>
  <div className="priceRow"><div>{min&&p.plans.filter(v=>v.enabled&&v.price).length>1&&<small>{t('Dès','ابتداءً من')} </small>}<strong dir={min?'ltr':'auto'}>{price(min)}</strong></div><span className="go"><ChevronRight/></span></div></div></button>
  <button className="save" aria-label={t('Favori ','المفضلة ')+p.name} aria-pressed={saved} onClick={()=>toggle(p.id)}><motion.span key={+saved} initial={false} animate={{scale:saved&&!reduced?[1,1.36,1]:1}}><Heart fill={saved?'currentColor':'none'}/></motion.span></button>
  </div></motion.article>})}</AnimatePresence></motion.div>
  {!active.length&&<div className="empty"><Search/><p>{t('Aucune offre dans cette sélection.','لا توجد عروض لهذه الخيارات.')}</p><button className="btn" onClick={()=>{filter(0);search('');subset(false)}}>{t('Tout afficher','عرض الكل')}</button></div>}
  </section>
- <section className="wrap faq" id="aide"><div><h2>{t('Une question ?','لديك سؤال؟')}</h2><a className="btn outline" href={social.whatsapp}><Logo art="whatsapp"/>{t('Écrire sur WhatsApp','تواصل عبر واتساب')}</a></div>
- <div>{faq.map(([q,a])=><details key={q}><summary>{q}<Plus/></summary><p>{a}</p></details>)}</div></section>
- <footer><div className="wrap bar"><Brand/>{socials}<a href="/admin"><UserRound/>{t('Administration','الإدارة')}</a></div></footer>
- <dialog ref={modal} aria-label={t('Digitally DZ — Boutique','المتجر')} onCancel={e=>{e.preventDefault();if(!busy)open('')}} onClick={e=>{if(e.target===modal.current&&!busy)open('')}}>
+ <section className="wrap faq" id="aide"><div><h2>{copy('help')}</h2>{link(social.whatsapp)&&<a className="btn outline" href={social.whatsapp}><Logo art="whatsapp"/>{t('Écrire sur WhatsApp','تواصل عبر واتساب')}</a>}</div>
+ <div>{copy('conditions')&&<details><summary>{t('Conditions de vente','شروط البيع')}<Plus/></summary><p>{copy('conditions')}</p></details>}{faq.map(([q,a],i)=><details key={i}><summary>{q}<Plus/></summary><p>{a}</p></details>)}</div></section>
+ <footer><div className="wrap bar"><Brand site={site}/>{socials}{copy('footer')&&<span>{copy('footer')}</span>}</div></footer>
+ <dialog ref={modal} aria-label={site.name} onCancel={e=>{e.preventDefault();if(!busy)open('')}} onClick={e=>{if(e.target===modal.current&&!busy)open('')}}>
  <div className="sheet"><button aria-label={t('Fermer','إغلاق')} disabled={busy} className="close" onClick={()=>open('')}><X/></button>
  <motion.div key={dialog} initial={{opacity:0,y:9}} animate={{opacity:1,y:0}} transition={{duration:.23}}>
  {dialog==='nav'&&<div className="drawer">{links}{socials}</div>}
- {dialog==='product'&&product&&<><Cover art={product.art}/><div className="pad"><h2>{product.name}</h2><p>{ar?product.ar:product.fr}</p>
+ {dialog==='product'&&product&&<><Cover art={product.art} image={product.image}/><div className="pad"><h2>{product.name}</h2><p>{ar&&product.ar?product.ar:product.fr}</p>
  {proposal?<><h3>{t('Choisir une formule','اختر العرض')}</h3><div className="plans">{product.plans.map((o,i)=>o.enabled&&<button aria-pressed={plan===i} key={i} onClick={()=>select(i)}><i>{i===plan&&<Check/>}</i>{label(o)}<b>{price(o.price)}</b></button>)}</div>
  {!live&&<p className="hint">{t('Aperçu sans paiement. Les formules restent à confirmer.','معاينة دون دفع. العروض قيد التأكيد.')}</p>}
  <button className="btn full" disabled={live&&!proposal.price} onClick={add}><ShoppingBag/>{t('Ajouter au panier','أضف إلى السلة')}</button></>:<p>{t('Les formules seront publiées après confirmation.','سننشر العروض بعد التأكيد.')}</p>}
- <a className="plain" href={social.whatsapp+'?text='+encodeURIComponent(t('Bonjour Digitally DZ, je voudrais des renseignements sur ','أريد معلومات عن ')+product.name)}><Logo art="whatsapp"/>{t('Poser une question','استفسر عن العرض')}</a>
+ {link(social.whatsapp)&&<a className="plain" href={social.whatsapp+'?text='+encodeURIComponent(t('Bonjour '+site.name+', je voudrais des renseignements sur ','أريد معلومات عن ')+product.name)}><Logo art="whatsapp"/>{t('Poser une question','استفسر عن العرض')}</a>}
  </div></>}
  {dialog==='bag'&&<div className="pad"><h2>{t('Mon panier','سلة المشتريات')}</h2>
  {bag.length>cart.length&&<p>{t('Les offres modifiées ou retirées sont exclues.','تم استبعاد العروض المتغيرة أو المحذوفة.')}</p>}
@@ -138,7 +153,7 @@ export default function Page(){
  <p>{t('Total à régler','المبلغ الإجمالي')} <b>{money(total)}</b></p>
  <label>{t('E-mail de livraison','بريد التسليم')}<input type="email" required maxLength={200} name="email"/></label>
  <label>{t('Mode de paiement','طريقة الدفع')}<select value={method} onChange={e=>pay(e.target.value)}>{methods.map(m=><option key={m.name}>{m.name}</option>)}</select></label>
- <p className="hint">{chosen?.details}</p>
+ <p className="hint">{chosen?.details}</p>{copy('conditions')&&<p>{copy('conditions')}</p>}
  <label>{t('Référence du transfert','رقم التحويل')}<input required minLength={3} maxLength={90} name="ref"/></label>
  <p>{t('Livraison par e-mail après vérification manuelle.','التسليم عبر البريد بعد التحقق من التحويل.')}</p>
  <button className="btn full" disabled={busy}>{t('Confirmer la commande','تأكيد الطلب')}</button></form>}

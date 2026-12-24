@@ -10,6 +10,6 @@ export async function catalog():Promise<Store>{
  if(error||!data?.data)throw Error('Store unavailable')
  const store=data.data as Store
  const open=sales&&store.open
- return {open,products:store.products.filter(p=>p.visible).map(p=>({...p,plans:p.plans.filter(o=>o.enabled)})),methods:open?store.methods.filter(m=>m.enabled&&m.details.trim()):[]}
+ return {site:store.site,open,products:store.products.filter(p=>p.visible).map(p=>({...p,plans:p.plans.filter(o=>o.enabled)})),methods:open?store.methods.filter(m=>m.enabled&&m.details.trim()):[]}
 }
 export const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'private, no-store'}})
