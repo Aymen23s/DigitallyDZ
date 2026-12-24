@@ -26,3 +26,34 @@
  .admin .preview .spread{font-size:12px;gap:2px;padding:4px 10px}
 }
 @media(max-width:520px){.edit-site .pair,.categoryEdit .pair{grid-template-columns:1fr;gap:0}.admin .pair label{margin-top:8px}.categoryEdit{align-items:center}.admin .edit-site .fields{grid-template-columns:1fr 1fr}.edit-site .fields label{min-width:0}.desk .panelnav button{font-size:13px}}
+.admin .tier{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto 138px}
+.admin .buy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr);align-items:center;gap:12px;grid-column:1/-1}
+.admin .buy label{margin:0;min-width:0}
+.buy b,.finance .line{overflow-wrap:anywhere}
+.admin .buy b{color:var(--green)}
+.admin .panelnav button:last-child{margin-inline-start:auto}
+.admin .finance h2{font-size:30px}
+.admin .finance .fields{margin-block:18px}
+.admin .finance .fields label{min-width:0}
+.period{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.period button{padding:7px 14px;border:1px solid var(--outline);border-radius:24px}
+.period button[aria-pressed=true]{background:var(--on-surface);color:var(--bg)}
+.admin .period input[type=month]{width:auto;max-width:100%;margin:0}
+.admin .finance .metrics section:last-child{background:var(--pine);color:#fff}
+.admin .finance .metrics section:last-child strong{color:var(--mint)}
+.admin .finance .metrics section:last-child strong.red{color:#ffb6ba!important}
+.admin .rate{padding:14px 0;border-top:1px solid var(--outline)}
+.admin .rate>strong{display:block;margin-bottom:10px}
+@media(max-width:800px){
+.admin .tier,.admin .buy{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.admin .tier .spread{grid-column:auto;gap:0}
+.admin .tier .sort button{width:32px}
+.admin .buy>div{grid-column:1/-1;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.admin .buy label{font-size:13px}
+.admin .buy input[type=number]{padding-inline:8px}
+.admin .panelnav button:last-child{grid-column:1/-1;margin:0}
+.admin .period button{padding-inline:10px}
+.admin .finance .fields{grid-template-columns:1fr}
+.admin .finance .metrics strong{font-size:20px}
+.admin .desk .rates{padding-inline:7px}
+}

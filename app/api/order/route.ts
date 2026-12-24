@@ -10,7 +10,7 @@ export async function POST(req:Request){
  if('code' in v){
  if(typeof v.code!=='string'||!(/^[A-F0-9]{24}$/).test(v.code))return fail(404)
  const {data,error}=await backend(v.code).from('dz_orders').select('code,created_at,products,total,status').eq('code',v.code).single()
- return error||!data?fail(404):json(data)
+ return error||!data?fail(404):json({...data,products:data.products.map((p:{name:string,label:string,price:number})=>({name:p.name,label:p.label,price:p.price}))})
  }
  const store=await catalog()
  if(!store.open)return fail(403)
@@ -22,7 +22,7 @@ export async function POST(req:Request){
   const p=store.products.find(x=>x.id===l.id)
   const plan=p?.plans[l.plan],key=JSON.stringify([l.id,l.plan])
   if(!p||!Number.isInteger(l.plan)||!plan?.enabled||!plan.price||!Number.isSafeInteger(plan.price)||plan.price<1||plan.price!==l.price||plan.label!==l.label||seen.has(key))return fail(409)
-  seen.add(key);products.push({name:p.name,label:plan.label,price:plan.price});total+=plan.price
+  seen.add(key);products.push({planId:plan.uid,name:p.name,label:plan.label,price:plan.price});total+=plan.price
  }
  const code=randomBytes(12).toString('hex').toUpperCase()
  const {error}=await backend().from('dz_orders').insert({code,products,total,method:method.name,customer:v.email.trim(),reference:v.reference.trim()})

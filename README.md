@@ -17,3 +17,11 @@ Deployment uses Vercel's Next.js preset. Keep NEXT_PUBLIC_ALLOW_SALES=false for 
 ## Design references
 
 Based on the commerce design tokens and product card layout from [Meykiio/design-systems, 02 Commerce Storefront](https://github.com/Meykiio/design-systems/tree/main/systems/02-commerce-storefront). Custom motion and accessibility behavior informed by [Frontend UX Motion Skills](https://github.com/AbdullahNaveed/frontend-ux-motion-skills) and [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill). Product identifiers from Simple Icons and custom SVGs. Product marks belong to their respective owners. The Digitally DZ monogram is adapted from the owner's artwork.
+
+## Owner finance setup
+
+After the store schema, apply the private_store_finances migration once. The store writes supplier_costs as a separate restricted column in the same revision as catalog edits. Only public sale prices belong in the catalog JSON. Never put purchase costs in products, preview data, or payment instructions.
+
+The owner enters whole dinars. Payment verification captures the saved purchase prices and time. Delivery does not count as a second sale. Changing prices later leaves earlier sales intact. An unknown cost keeps net profit unavailable until the owner enters the order's total purchase cost. Zero is an explicit cost. Monthly reports use Algeria time. Other expenses are recorded separately from catalog edits. Net profit here is collected revenue less recorded purchases and other expenses. The report excludes simulated orders.
+
+Run node --test tests/checkout.cjs for an isolated simulated transfer and customer lookup.

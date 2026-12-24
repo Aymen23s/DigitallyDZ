@@ -1,4 +1,4 @@
-export type Plan={label:string,ar:string,price:number|null,enabled:boolean}
+export type Plan={uid?:string,label:string,ar:string,price:number|null,enabled:boolean}
 export type Product={image?:string,featured?:boolean,id:string,name:string,art:string,category:number,fr:string,ar:string,plans:Plan[],visible:boolean}
 export type Payment={name:string,details:string,enabled:boolean}
 export type Store={site?:Site,products:Product[],methods:Payment[],open:boolean}
