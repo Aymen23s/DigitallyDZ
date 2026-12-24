@@ -3,7 +3,7 @@ import {backend} from './server'
 type Result='sent'|'failed'|'not_configured'
 const validChat=(value:unknown):value is string=>typeof value==='string'&&/^[1-9]\d{0,15}$/.test(value)
 function token(){
- const value=process.env.DZ_TELEGRAM_BOT_TOKEN?.trim()
+ const value=(process.env.DZ_TELEGRAM_BOT_TOKEN||process.env.Digitally_TOKEN)?.trim()
  return value&&/^\d+:[A-Za-z0-9_-]{20,}$/.test(value)?value:null
 }
 const envChat=()=>process.env.DZ_TELEGRAM_CHAT_ID?.trim()
