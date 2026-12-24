@@ -37,7 +37,7 @@ export const texts = {
   badge:['Boutique numérique algérienne','متجر رقمي جزائري','Algerian digital store'],
   heading:['Vos abonnements','كل اشتراكاتك','Your subscriptions'],
   accent:['au même endroit.','في مكان واحد.','all in one place.'],
-  intro:['Streaming, IA, création et réseaux sociaux. Choisissez votre formule en dinars algériens.','مشاهدة، ذكاء اصطناعي، تصميم وشبكات اجتماعية. اختر عرضك بالدينار الجزائري.','Streaming, AI, creative tools and social media. Choose your plan in Algerian dinars.'],
+  intro:['Streaming, IA, création et réseaux sociaux. Choisissez votre formule et profitez-en.','مشاهدة، ذكاء اصطناعي، تصميم وشبكات اجتماعية. اختر عرضك واستمتع.','Streaming, AI, creative tools and social media. Choose your plan and enjoy.'],
   button:['Explorer le catalogue','تصفّح العروض','Explore the catalogue'],
   catalog:['Les abonnements','الاشتراكات','Subscriptions'],
   help:['Une question ?','لديك سؤال؟','Need help?'],

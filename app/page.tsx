@@ -7,6 +7,7 @@ import {AnimatePresence,MotionConfig,motion,useReducedMotion} from 'motion/react
 import {Check,ChevronRight,Copy,Heart,Languages,Layers,LifeBuoy,MessagesSquare,PackageCheck,Palette,Search,ShoppingBag,Sparkles,Trash2,Tv,X,Plus,CheckCircle2,Menu,ArrowDown} from 'lucide-react'
 import {Brand,Cover,Logo} from './art'
 import {Orbit} from './hero'
+import {AgentIntro} from './agent-intro'
 import {defaults,fromPrice,steps,money,sales,link,hydrate,highlighted,ready,type Store,type Order,type Product} from '../lib/catalog'
 type Line={id:string,plan:number,label:string,price:number|null}
 const categoriesIcons=[Layers,Tv,Sparkles,Palette,MessagesSquare,ShoppingBag]
@@ -124,9 +125,7 @@ export default function Page(){
  {copy('notice')&&<div className="announcement">{copy('notice')}</div>}
  <section className="hero">
  <div className={featured.length?'wrap billboard':'wrap billboard solo'}>
- <div className="pitch"><div className="kicker"><i/>{copy('badge')}</div>
- <h1>{copy('heading')}<br/><em>{copy('accent')}</em></h1>
- <p>{copy('intro')}</p>
+ <div className="pitch"><AgentIntro badge={copy('badge')} heading={copy('heading')} accent={copy('accent')} intro={copy('intro')} language={language}/>
  <a href="#catalogue" className="btn mint" onClick={()=>{filter(0);search('');subset(false)}}>{copy('button')}<ArrowDown/></a></div>
  <Orbit rotation={site.rotation} items={featured} show={show} language={language}/>
  </div></section>
