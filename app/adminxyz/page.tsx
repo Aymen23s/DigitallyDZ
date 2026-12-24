@@ -5,11 +5,44 @@ import {Editor,CategoryEditor,Picture,Sort} from './settings'
 import {createElement,useState,useEffect,useRef} from 'react'
 import {Brand,Cover} from '../art'
 import {hydrate,highlighted,link,imageUrl,defaults,money,ready,sales,steps,supaUrl,publishable,type Product,type Order,type Store} from '../../lib/catalog'
-import {Plus,Trash2,Save,LogOut,Check,RotateCcw} from 'lucide-react'
+import {ReceiptInput} from '../receipt'
+import {Paperclip,Plus,Trash2,Save,LogOut,Check,RotateCcw} from 'lucide-react'
 import '../panel.css'
 const art=[...defaults.products.map(p=>p.art),'other']
 const db=ready?createClient(supaUrl!,publishable!,{auth:{storageKey:'digitally-owner',detectSessionInUrl:false}}):null
 const errorText='Session expirée ou accès refusé. Reconnectez-vous.'
+function ReceiptReview({order,refresh}:{order:Order,refresh:()=>Promise<void>}){
+ const [jpeg,set]=useState(''),[busy,wait]=useState(false),[error,note]=useState(''),[zoom,enlarge]=useState(false)
+ async function show(){
+  if(!db||busy)return
+  if(jpeg){set('');enlarge(false);return}
+  wait(true);note('')
+  try{
+   const {data,error}=await db.from('dz_orders').select('receipt_jpeg').eq('code',order.code).single()
+   if(error||!data?.receipt_jpeg)note('Reçu indisponible. Actualisez les commandes.')
+   else set(data.receipt_jpeg)
+  }catch{note('Connexion indisponible.')}finally{wait(false)}
+ }
+ async function clear(){
+  if(!db||busy||!confirm('Supprimer définitivement cette image ? La commande et sa référence seront conservées.'))return
+  wait(true);note('')
+  try{
+   const {error,data}=await db.from('dz_orders').update({receipt_jpeg:null}).eq('code',order.code).eq('status',order.status).select('code')
+   if(error||!data?.length){note('Impossible de supprimer le reçu. Actualisez les commandes.');return}
+   set('');await refresh()
+  }catch{note('Connexion indisponible.')}finally{wait(false)}
+ }
+ return <section className="reviewPayment">
+ {order.status===0&&<p>Vérifiez le crédit de {money(order.total)} et la référence sur votre relevé {order.method} avant de valider. Une capture seule ne suffit pas.</p>}
+ {order.has_receipt?<><div className="spread">
+ <button type="button" disabled={busy} aria-expanded={!!jpeg} onClick={show}><Paperclip size={16}/>{jpeg?'Masquer le reçu':'Voir le reçu'}</button>
+ {jpeg&&<button onClick={()=>enlarge(!zoom)}>{zoom?'Réduire':'Agrandir'}</button>}
+ {jpeg&&order.status!==0&&<button disabled={busy} onClick={clear}><Trash2 size={16}/>Supprimer le reçu</button>}</div>
+ {jpeg&&<div className="receiptImage" tabIndex={0}><img className={zoom?'zoom':''} alt="Reçu du transfert" src={'data:image/jpeg;base64,'+jpeg}/></div>}
+ </>:<small>Aucun reçu joint</small>}
+ {error&&<small role="alert">{error}</small>}
+ </section>
+}
 export default function Admin(){
  const [config,set]=useState<ReturnType<typeof hydrate>>(),[tab,go]=useState(0),[rev,revision]=useState(0),[busy,wait]=useState(false),[info,note]=useState(''),[changed,dirty]=useState(false),[orders,saveOrders]=useState<Order[]>([]),[search,find]=useState('')
  const [costs,setCosts]=useState<Costs>({})
@@ -45,7 +78,7 @@ export default function Admin(){
  useEffect(()=>{function leave(e:BeforeUnloadEvent){if(changed){e.preventDefault();e.returnValue=''}}window.addEventListener('beforeunload',leave);return()=>window.removeEventListener('beforeunload',leave)},[changed])
  async function refresh(){
  if(!db)return
- const {data,error}=await db.from('dz_orders').select('*').order('created_at',{ascending:false}).limit(500)
+ const {data,error}=await db.from('dz_orders').select('code,created_at,products,total,customer,method,reference,status,has_receipt').order('created_at',{ascending:false}).limit(500)
  if(error)note(errorText);else saveOrders(data||[])
  }
  async function login(f:FormData){
@@ -79,7 +112,7 @@ export default function Admin(){
  }
  async function advance(o:Order,n:number){
  if(n===1&&changed){note('Enregistrez vos prix et coûts avant de valider un paiement.');return}
- if(!db||busy||!confirm(['','Avez-vous vérifié la réception des fonds sur votre compte ?','Avez-vous envoyé le produit au client ?','Refuser la commande ?'][n]))return
+ if(!db||busy||!confirm(['','Le montant et la référence correspondent-ils au crédit sur votre relevé ?','Avez-vous envoyé le produit au client ?','Refuser la commande ?'][n]))return
  wait(true)
  try{const result=await db.from('dz_orders').update({status:n}).eq('code',o.code).eq('status',o.status).select('code')
  note(result.error||!result.data?.length?'Commande modifiée entre-temps. Vérifiez son état.':'Commande mise à jour.');await refresh()}finally{wait(false)}
@@ -137,12 +170,13 @@ export default function Admin(){
  <div className="spread"><label>Rechercher<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="E-mail, référence, produit…"/></label><button onClick={refresh}><RotateCcw/>Actualiser</button></div>
  <p>Totaux sur les 500 dernières commandes. Les essais ne sont pas comptabilisés.</p>
  {orders.length===0&&<p className="hint">Aucune commande à ce jour.</p>}
- {orders.filter(o=>JSON.stringify(o).toLowerCase().includes(search.trim().toLowerCase())).map(o=><details key={o.code}><summary><div>{o.customer}<small>{steps[o.status][0]} · {new Date(o.created_at).toLocaleString('fr-DZ')}</small></div>{money(o.total)}</summary>
- <p>{o.code}</p>{o.products.map((x,i)=><p key={i}>{x.name} · {x.label} · {money(x.price)}</p>)}<p>{o.method} · {o.reference}</p><div className="spread">{(o.status===0?[1,3]:o.status===1?[2]:[]).map(n=><button key={n} className="btn" onClick={()=>advance(o,n)}>{['','Valider le paiement','Marquer comme livrée','Refuser'][n]}</button>)}</div></details>)}</>}
+ {orders.filter(o=>JSON.stringify(o).toLowerCase().includes(search.trim().toLowerCase())).map(o=><details key={o.code}><summary><div>{o.customer}<small>{steps[o.status][0]} · {new Date(o.created_at).toLocaleString('fr-DZ')}{o.has_receipt?' · Reçu joint':''}</small></div>{money(o.total)}</summary>
+ <p>{o.code}</p>{o.products.map((x,i)=><p key={i}>{x.name} · {x.label} · {money(x.price)}</p>)}<p>{o.method} · {o.reference}</p><ReceiptReview order={o} refresh={refresh}/><div className="spread">{(o.status===0?[1,3]:o.status===1?[2]:[]).map(n=><button key={n} className="btn" onClick={()=>advance(o,n)}>{['','Valider le paiement','Marquer comme livrée','Refuser'][n]}</button>)}</div></details>)}</>}
  {tab===2&&<><p>Transferts manuels en DA. Indiquez seulement les coordonnées de réception destinées aux acheteurs. Ne saisissez aucun mot de passe.</p>
  {config.methods.map((m,i)=><section className="payCard" key={i}><label>Nom<input maxLength={60} value={m.name} onChange={e=>{m.name=e.target.value;edit()}}/></label>
- <label>Instructions publiques<textarea maxLength={600} value={m.details} onChange={e=>{m.details=e.target.value;edit()}}/></label><div className="spread"><label><input type="checkbox" checked={m.enabled} onChange={()=>{m.enabled=!m.enabled;edit()}}/> Actif</label><button aria-label="Retirer ce moyen" onClick={()=>{config.methods.splice(i,1);edit()}}><Trash2/></button></div></section>)}
+ <label>Instructions publiques<textarea maxLength={600} value={m.details} onChange={e=>{m.details=e.target.value;edit()}}/></label><div className="spread"><label><input type="checkbox" checked={m.enabled} onChange={()=>{m.enabled=!m.enabled;edit()}}/> Actif</label><label><input type="checkbox" checked={!!m.receiptRequired} onChange={()=>{m.receiptRequired=!m.receiptRequired;edit()}}/> Reçu obligatoire</label><button aria-label="Retirer ce moyen" onClick={()=>{config.methods.splice(i,1);edit()}}><Trash2/></button></div></section>)}
  <button onClick={()=>{config.methods.push({name:'',enabled:false,details:''});edit()}}><Plus/>Ajouter un moyen de paiement</button>
+ <details><summary>Tester un reçu</summary><ReceiptInput preview/></details>
  <label><input type="checkbox" disabled={!sales} checked={config.open&&sales} onChange={()=>{config.open=!config.open;edit()}}/> Ouvrir les commandes réelles</label>
  {!sales&&<p className="hint">Les ventes sont désactivées sur cet hébergement de démonstration.</p>}</>}
  </fieldset>

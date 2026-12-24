@@ -4,7 +4,7 @@ const assert=require('node:assert/strict')
 const ts=require('typescript')
 const fs=require('node:fs')
 require.extensions['.ts']=(mod,path)=>mod._compile(ts.transpileModule(fs.readFileSync(path,'utf8'),{
- compilerOptions:{resolveJsonModule:true,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,moduleResolution:ts.ModuleResolutionKind.Node10}
+ compilerOptions:{esModuleInterop:true,resolveJsonModule:true,target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS,moduleResolution:ts.ModuleResolutionKind.Node10}
 }).outputText,path)
 Object.assign(process.env,{
  NEXT_PUBLIC_SUPABASE_URL:'http://127.0.0.1:54321',
@@ -39,7 +39,7 @@ test('checkout, cost isolation, totals and tracking',async t=>{
   }
   assert.equal(headers.get('x-dz-code'),saved.code)
   assert.equal(endpoint.searchParams.get('select'),'code,created_at,products,total,status')
-  return Response.json({code:saved.code,total:saved.total,products:saved.products,status:2})
+  return Response.json({receipt_jpeg:saved.receipt_jpeg,customer:saved.customer,code:saved.code,total:saved.total,products:saved.products,status:2})
  })
  const catalog=await (await GET()).json()
  assert.equal(catalog.products[0].plans.length,1)
@@ -55,7 +55,26 @@ test('checkout, cost isolation, totals and tracking',async t=>{
  assert.equal(tracked.status,2)
  assert.deepEqual(tracked.products,[{name:'Example',label:'Month',price:1500}])
  assert.doesNotMatch(JSON.stringify([catalog,tracked]),/purchase_dzd|supplier_costs|@example.invalid/)
+ assert.equal(saved.receipt_jpeg,null)
+ const sharp=require('sharp')
+ const image=await sharp({create:{width:100,height:180,channels:3,background:'white'}}).jpeg().withMetadata().toBuffer()
+ const jpeg=image.toString('base64')
+ assert.equal((await post({...checkout,receipt:'data:image/jpeg;base64,'+jpeg})).status,422)
+ data.methods[0].receiptRequired=true
+ assert.equal((await post(checkout)).status,422)
+ assert.equal((await post({...checkout,receipt:'/9j/AAAA'})).status,422)
+ assert.equal((await post({...checkout,receipt:'x'.repeat(550000)})).status,413)
+ assert.equal((await post({...checkout,reference:'x'.repeat(12000)})).status,413)
+ const accepted=await post({...checkout,receipt:jpeg})
+ assert.equal(accepted.status,201)
+ assert.ok(saved.receipt_jpeg.startsWith('/9j/'))
+ const meta=await sharp(Buffer.from(saved.receipt_jpeg,'base64')).metadata()
+ assert.equal(meta.exif,undefined)
+ assert.equal(meta.height,180)
+ const tracking=await (await post({code:saved.code})).json()
+ assert.doesNotMatch(JSON.stringify([await accepted.json(),tracking]),/receipt|\/9j\/|@example.invalid/)
  data.open=false
+ assert.equal((await post({...checkout,receipt:jpeg})).status,403)
  assert.equal((await post(checkout)).status,403)
  assert.deepEqual((await (await GET()).json()).methods,[])
 })

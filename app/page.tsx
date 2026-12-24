@@ -1,4 +1,5 @@
 'use client'
+import {ReceiptInput} from './receipt'
 import {createElement,type CSSProperties,useState,useRef,useEffect} from 'react'
 import {AnimatePresence,MotionConfig,motion,useReducedMotion} from 'motion/react'
 import {Check,ChevronRight,Copy,Heart,Languages,Layers,LifeBuoy,MessagesSquare,PackageCheck,Palette,Search,ShoppingBag,Sparkles,Trash2,Tv,X,Plus,CheckCircle2,Menu,ArrowDown} from 'lucide-react'
@@ -68,7 +69,8 @@ export default function Page(){
  try{
  let o:Order
  if(live){
- const r=await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({lines:cart.map(x=>x.line),method,email:data.get('email'),reference:data.get('ref')})})
+ const r=await fetch('/api/order',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({lines:cart.map(x=>x.line),method,email:data.get('email'),reference:data.get('ref'),receipt:data.get('receipt')||undefined})})
+ if(r.status===422||r.status===413){message(t('Vérifiez le reçu et réessayez.','تحقق من الوصل ثم أعد المحاولة.'));return}
  if(!r.ok)throw Error()
  o=await r.json()
  }else{
@@ -152,11 +154,11 @@ export default function Page(){
  {dialog==='pay'&&live&&<form className="pad" onSubmit={e=>{e.preventDefault();place(new FormData(e.currentTarget))}}><h2>{t('Paiement','الدفع')}</h2>
  <p>{t('Total à régler','المبلغ الإجمالي')} <b>{money(total)}</b></p>
  <label>{t('E-mail de livraison','بريد التسليم')}<input type="email" required maxLength={200} name="email"/></label>
- <label>{t('Mode de paiement','طريقة الدفع')}<select value={method} onChange={e=>pay(e.target.value)}>{methods.map(m=><option key={m.name}>{m.name}</option>)}</select></label>
+ <label>{t('Mode de paiement','طريقة الدفع')}<select disabled={busy} value={method} onChange={e=>pay(e.target.value)}>{methods.map(m=><option key={m.name}>{m.name}</option>)}</select></label>
  <p className="hint">{chosen?.details}</p>{copy('conditions')&&<p>{copy('conditions')}</p>}
  <label>{t('Référence du transfert','رقم التحويل')}<input required minLength={3} maxLength={90} name="ref"/></label>
  <p>{t('Livraison par e-mail après vérification manuelle.','التسليم عبر البريد بعد التحقق من التحويل.')}</p>
- <button className="btn full" disabled={busy}>{t('Confirmer la commande','تأكيد الطلب')}</button></form>}
+ <ReceiptInput key={method} ar={ar} required={chosen?.receiptRequired} disabled={busy}/></form>}
  {dialog==='success'&&order&&<div className="pad receipt"><CheckCircle2/><h2>{order.code.startsWith('TEST-')?t('Essai enregistré','تمت التجربة'):t('Commande reçue','تم استلام الطلب')}</h2>
  <p>{t('Gardez ce code pour le suivi.','احتفظ بهذا الرمز لتتبع الطلب.')}</p><button className="copy" onClick={async()=>{try{await navigator.clipboard.writeText(order.code);message(t('Code copié','تم النسخ'))}catch{message(t('Copiez ce numéro','انسخ الرمز'))}}}>{order.code}<Copy/></button><button className="btn full" onClick={()=>open('track')}>{t('Suivre ma commande','تتبع طلبي')}</button></div>}
  {dialog==='track'&&<div className="pad"><h2>{t('Suivi de commande','تتبع الطلب')}</h2><form onSubmit={e=>{e.preventDefault();track()}}><label>{t('Code de commande','رمز الطلب')}<input dir="ltr" required maxLength={50} value={code} onChange={e=>{setCode(e.target.value);setOrder(null)}}/></label><button className="btn full" disabled={busy}>{t('Vérifier','تحقق')}</button></form>

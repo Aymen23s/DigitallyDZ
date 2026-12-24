@@ -25,3 +25,9 @@ After the store schema, apply the private_store_finances migration once. The sto
 The owner enters whole dinars. Payment verification captures the saved purchase prices and time. Delivery does not count as a second sale. Changing prices later leaves earlier sales intact. An unknown cost keeps net profit unavailable until the owner enters the order's total purchase cost. Zero is an explicit cost. Monthly reports use Algeria time. Other expenses are recorded separately from catalog edits. Net profit here is collected revenue less recorded purchases and other expenses. The report excludes simulated orders.
 
 Run node --test tests/checkout.cjs for an isolated simulated transfer and customer lookup.
+
+## Manual transfer receipts
+
+Apply private_payment_receipts after private_store_finances. In Paiements, set Reçu obligatoire per method and save. Existing methods accept orders with a transfer reference alone. Tester un reçu only previews an image in memory.
+
+The customer can attach a JPG, PNG or WebP up to 6 MiB. The browser resizes it and the server decodes and re-encodes a bounded JPEG before inserting it with the order. The public tracking role cannot select the receipt or its presence flag. The owner loads a single image on request under Commandes. Verify the actual credit, amount and reference on the bank statement before approving. After review the owner can remove the image while preserving the order. No automatic expiry is configured.

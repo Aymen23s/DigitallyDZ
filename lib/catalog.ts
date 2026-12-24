@@ -1,8 +1,8 @@
 export type Plan={uid?:string,label:string,ar:string,price:number|null,enabled:boolean}
 export type Product={image?:string,featured?:boolean,id:string,name:string,art:string,category:number,fr:string,ar:string,plans:Plan[],visible:boolean}
-export type Payment={name:string,details:string,enabled:boolean}
+export type Payment={receiptRequired?:boolean,name:string,details:string,enabled:boolean}
 export type Store={site?:Site,products:Product[],methods:Payment[],open:boolean}
-export type Order={code:string,created_at:string,products:{name:string,label:string,price:number}[],total:number,customer:string,method:string,reference:string,status:number}
+export type Order={has_receipt?:boolean,code:string,created_at:string,products:{name:string,label:string,price:number}[],total:number,customer:string,method:string,reference:string,status:number}
 export const categories=[['Tout','الكل'],['Streaming','المشاهدة'],['Intelligence artificielle','الذكاء الاصطناعي'],['Création','التصميم'],['Réseaux sociaux','التواصل'],['Autres','أخرى']]
 export const steps=[['À vérifier','قيد المراجعة'],['Paiement vérifié','تم الدفع'],['Livrée','تم التسليم'],['Refusée','مرفوض']]
 export const social={whatsapp:'https://wa.me/213555456699',telegram:'https://t.me/digitallydz',facebook:'https://www.facebook.com/DIGITIXDZ',tiktok:'https://www.tiktok.com/@digitallydz'}
