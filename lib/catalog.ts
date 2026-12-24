@@ -1,10 +1,11 @@
-export type Plan={uid?:string,label:string,ar:string,price:number|null,enabled:boolean}
-export type Product={image?:string,featured?:boolean,id:string,name:string,art:string,category:number,fr:string,ar:string,plans:Plan[],visible:boolean}
+import {productCopy,englishDuration,type Language} from './product-copy'
+export type Plan={uid?:string,label:string,ar:string,en?:string,price:number|null,enabled:boolean}
+export type Product={image?:string,featured?:boolean,id:string,name:string,art:string,category:number,fr:string,ar:string,en?:string,features?:Record<Language,string[]>,plans:Plan[],visible:boolean}
 export type Payment={receiptRequired?:boolean,name:string,details:string,enabled:boolean}
 export type Store={site?:Site,products:Product[],methods:Payment[],open:boolean}
 export type Order={has_receipt?:boolean,code:string,created_at:string,products:{name:string,label:string,price:number}[],total:number,customer:string,method:string,reference:string,status:number}
-export const categories=[['Tout','الكل'],['Streaming','المشاهدة'],['Intelligence artificielle','الذكاء الاصطناعي'],['Création','التصميم'],['Réseaux sociaux','التواصل'],['Autres','أخرى']]
-export const steps=[['À vérifier','قيد المراجعة'],['Paiement vérifié','تم الدفع'],['Livrée','تم التسليم'],['Refusée','مرفوض']]
+export const categories=[['Tout','الكل','All'],['Streaming','المشاهدة','Streaming'],['Intelligence artificielle','الذكاء الاصطناعي','Artificial intelligence'],['Création','التصميم','Creative tools'],['Réseaux sociaux','التواصل','Social media'],['Autres','أخرى','Other']]
+export const steps=[['À vérifier','قيد المراجعة','Awaiting verification'],['Paiement vérifié','تم الدفع','Payment verified'],['Livrée','تم التسليم','Delivered'],['Refusée','مرفوض','Declined']]
 export const social={whatsapp:'https://wa.me/213555456699',telegram:'https://t.me/digitallydz',facebook:'https://www.facebook.com/DIGITIXDZ',tiktok:'https://www.tiktok.com/@digitallydz'}
 export const money=(n:number)=>n.toLocaleString('fr-FR')+' DA'
 function item(art:string,name:string,category:number,fr:string,ar:string,months:number[]):Product{
@@ -33,16 +34,16 @@ export const ready=Boolean(supaUrl&&publishable)
 export const sales=process.env.NEXT_PUBLIC_ALLOW_SALES==='true'
 
 export const texts = {
-  badge:['Boutique numérique algérienne','متجر رقمي جزائري'],
-  heading:['Vos abonnements','كل اشتراكاتك'],
-  accent:['au même endroit.','في مكان واحد.'],
-  intro:['Streaming, IA, création et réseaux sociaux. Choisissez votre formule en dinars algériens.','مشاهدة، ذكاء اصطناعي، تصميم وشبكات اجتماعية. اختر عرضك بالدينار الجزائري.'],
-  button:['Explorer le catalogue','تصفّح العروض'],
-  catalog:['Les abonnements','الاشتراكات'],
-  help:['Une question ?','لديك سؤال؟'],
-  notice:['',''],
-  footer:['',''],
-  conditions:['','']
+  badge:['Boutique numérique algérienne','متجر رقمي جزائري','Algerian digital store'],
+  heading:['Vos abonnements','كل اشتراكاتك','Your subscriptions'],
+  accent:['au même endroit.','في مكان واحد.','all in one place.'],
+  intro:['Streaming, IA, création et réseaux sociaux. Choisissez votre formule en dinars algériens.','مشاهدة، ذكاء اصطناعي، تصميم وشبكات اجتماعية. اختر عرضك بالدينار الجزائري.','Streaming, AI, creative tools and social media. Choose your plan in Algerian dinars.'],
+  button:['Explorer le catalogue','تصفّح العروض','Explore the catalogue'],
+  catalog:['Les abonnements','الاشتراكات','Subscriptions'],
+  help:['Une question ?','لديك سؤال؟','Need help?'],
+  notice:['','',''],
+  footer:['','',''],
+  conditions:['','','']
 }
 export const settings = {
   name:'Digitally DZ', logo:'', accent:'#9af6bd', background:'#05281f',
@@ -54,7 +55,20 @@ export type Site = typeof settings
 export const highlighted=['netflix','chatgpt','prime','canva','snapchat','telegram']
 export function hydrate(source:Store){
   const site=structuredClone(settings),saved=source.site
-  return {...source,site:{...site,...saved,text:{...site.text,...saved?.text},links:{...site.links,...saved?.links}}}
+  const triple=(value?:string[],fallback?:string[])=>{
+   if(!value)return [...(fallback||['','',''])]
+   return [value[0]||'',value[1]||'',value[2]??(value[0]===fallback?.[0]&&value[1]===fallback?.[1]?fallback?.[2]||'':'')]
+  }
+  const base=structuredClone(site.text)
+  for(const k of Object.keys(base) as (keyof typeof base)[])base[k]=triple(saved?.text?.[k],site.text[k])
+  const products=source.products.map(p=>{
+   const initial=defaults.products.find(v=>v.id===p.id),copy=productCopy[p.id]
+   // Upgrade the known starter copy, never overwrite a merchant's edited text.
+   const fr=copy&&p.fr===initial?.fr?copy.fr:p.fr
+   const ar=copy&&p.ar===initial?.ar?copy.ar:p.ar
+   return {...p,fr,ar,en:p.en??(copy&&p.fr===initial?.fr?copy.en:''),features:structuredClone(p.features??copy?.features??{fr:[],ar:[],en:[]}),plans:p.plans.map(o=>({...o,en:o.en??englishDuration(o.label)}))}
+  })
+  return {...source,products,site:{...site,...saved,text:base,labels:(saved?.labels||site.labels).map((v,i)=>triple(v,site.labels[i])),faq:(saved?.faq||site.faq).map(v=>({q:triple(v.q),a:triple(v.a)})),links:{...site.links,...saved?.links}}}
 }
 export function link(value?:string){
   if(!value)return ''

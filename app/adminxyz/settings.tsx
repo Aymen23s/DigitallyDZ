@@ -31,8 +31,8 @@ export function Sort({items,index,edit}:{items:unknown[],index:number,edit:()=>v
  return <span className="sort"><button disabled={!index} onClick={()=>move(-1)} aria-label="Monter"><ArrowUp/></button><button disabled={index===items.length-1} onClick={()=>move(1)} aria-label="Descendre"><ArrowDown/></button></span>
 }
 function Pair({title,values,edit,long=false}:{title:string,values:string[],edit:()=>void,long?:boolean}){
- return <div className="pair">{values.map((v,i)=><label key={i}>{title} · {i?'AR':'FR'}
- {long?<textarea rows={3} maxLength={800} dir={i?'rtl':'ltr'} value={v} onChange={e=>{values[i]=e.target.value;edit()}}/>:<input maxLength={90} dir={i?'rtl':'ltr'} value={v} onChange={e=>{values[i]=e.target.value;edit()}}/>}</label>)}</div>
+ return <div className="pair">{values.map((v,i)=><label key={i}>{title} · {['FR','AR','EN'][i]||'EN'}
+ {long?<textarea rows={3} maxLength={800} dir={i===1?'rtl':'ltr'} value={v} onChange={e=>{values[i]=e.target.value;edit()}}/>:<input maxLength={90} dir={i===1?'rtl':'ltr'} value={v} onChange={e=>{values[i]=e.target.value;edit()}}/>}</label>)}</div>
 }
 const labels={badge:'Surtitre',heading:'Titre',accent:'Deuxième ligne',intro:'Introduction',button:'Bouton principal',catalog:'Titre du catalogue',help:'Aide',notice:'Annonce (facultatif)',footer:'Pied de page',conditions:'Conditions de vente, garantie et livraison'}
 export function Editor({site:s,tab,edit}:{site:Site,tab:number,edit:()=>void}){
@@ -41,7 +41,7 @@ export function Editor({site:s,tab,edit}:{site:Site,tab:number,edit:()=>void}){
  <h2>Vitrine</h2>
  <p>Vous pouvez laisser les champs facultatifs vides. La version française sert de repli.</p>
  <div className="pair"><label>Nom de la boutique<input maxLength={34} value={s.name} onChange={e=>{s.name=e.target.value;edit()}}/></label>
- <label>Langue à la première visite<select value={s.language} onChange={e=>{s.language=e.target.value;edit()}}><option value="fr">Français</option><option value="ar">العربية</option></select></label></div>
+ <label>Langue à la première visite<select value={s.language} onChange={e=>{s.language=e.target.value;edit()}}><option value="fr">Français</option><option value="ar">العربية</option><option value="en">English</option></select></label></div>
  {(Object.keys(labels) as (keyof typeof labels)[]).map(k=><Pair key={k} title={labels[k]} values={s.text[k]} long={['intro','conditions','footer'].includes(k)} edit={edit}/>)}
  </>}
  {tab===4&&<>
@@ -66,13 +66,13 @@ export function Editor({site:s,tab,edit}:{site:Site,tab:number,edit:()=>void}){
  {s.faq.map((item,i)=><section className="payCard" key={i}>
  <Pair title="Question" values={item.q} edit={edit}/><Pair title="Réponse" long values={item.a} edit={edit}/>
  <div className="spread"><Sort items={s.faq} index={i} edit={edit}/><button onClick={()=>{s.faq.splice(i,1);edit()}}><Trash2/>Supprimer</button></div></section>)}
- <button onClick={()=>{s.faq.push({q:['',''],a:['','']});edit()}}><Plus/>Question</button>
+ <button onClick={()=>{s.faq.push({q:['','',''],a:['','','']});edit()}}><Plus/>Question</button>
  </>}
  </div>
 }
 export function CategoryEditor({s,edit,remove}:{s:Site,edit:()=>void,remove:(n:number)=>void}){
  return <details><summary>Catégories<Plus/></summary>
  {s.labels.map((category,i)=><div className="categoryEdit" key={i}><Pair title={i?'Catégorie '+i:'Filtre général'} values={category} edit={edit}/>{i>0&&s.labels.length>2&&<button aria-label="Retirer la catégorie" onClick={()=>remove(i)}><Trash2/></button>}</div>)}
- <button onClick={()=>{s.labels.push(['','']);edit()}}><Plus/>Catégorie</button>
+ <button onClick={()=>{s.labels.push(['','','']);edit()}}><Plus/>Catégorie</button>
  </details>
 }

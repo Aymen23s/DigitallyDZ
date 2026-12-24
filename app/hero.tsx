@@ -4,10 +4,12 @@ import {motion,useReducedMotion,useInView} from 'motion/react'
 import {ChevronLeft,ChevronRight,Pause,Play} from 'lucide-react'
 import {Logo,pigment} from './art'
 import {imageUrl,type Product} from '../lib/catalog'
+import type {Language} from '../lib/product-copy'
 const slots=[
  [49,51,33,-10,5],[20,30,19,-17,2],[77,25,21,13,3],[78,73,18,16,4],[23,76,16,13,3],[94,47,10,-12,1]
 ]
-export function Orbit({items,show,ar,rotation}:{rotation:number,items:Product[],show:(p:Product)=>void,ar:boolean}){
+export function Orbit({items,show,language,rotation}:{rotation:number,items:Product[],show:(p:Product)=>void,language:Language}){
+ const ar=language==='ar',en=language==='en'
  const [position,turn]=useState(0),[paused,pause]=useState(!rotation),[inside,hover]=useState(false)
  const reduced=useReducedMotion(),ref=useRef<HTMLDivElement>(null),seen=useInView(ref)
  const [hidden,hide]=useState(false)
@@ -27,5 +29,5 @@ export function Orbit({items,show,ar,rotation}:{rotation:number,items:Product[],
  return <motion.button key={p.id} type="button" aria-label={p.name} className="flying" initial={false} animate={{left:x+'%',top:y+'%',width:w+'%',rotate:r,zIndex:z}} transition={{type:'spring',damping:23,stiffness:125,mass:.82}} onClick={()=>show(p)}>
  <span className={'cube '+p.art} style={{...pigment(p.art),animationDelay:-i*.92+'s'}}><span>{imageUrl(p.image)?<img alt="" src={imageUrl(p.image)} referrerPolicy="no-referrer"/>:<Logo art={p.art}/>}</span></span>
  </motion.button>})}</div>
- {items.length>1&&<div className="carousel"><button aria-label={ar?'السابق':'Précédent'} onClick={()=>{pause(true);move(-1)}}><ChevronLeft/></button><button className="feature" onClick={()=>show(front)}><motion.span key={front.id} initial={{opacity:.3,y:3}} animate={{opacity:1,y:0}}>{front.name}</motion.span></button><button aria-label={ar?'التالي':'Suivant'} onClick={()=>{pause(true);move(1)}}><ChevronRight/></button>{!reduced&&<button aria-label={paused?(ar?'تشغيل':'Lecture'):(ar?'إيقاف مؤقت':'Pause')} onClick={()=>pause(!paused)}>{paused?<Play/>:<Pause/>}</button>}</div>}</div>
+ {items.length>1&&<div className="carousel"><button aria-label={ar?'السابق':en?'Previous':'Précédent'} onClick={()=>{pause(true);move(-1)}}><ChevronLeft/></button><button className="feature" onClick={()=>show(front)}><motion.span key={front.id} initial={{opacity:.3,y:3}} animate={{opacity:1,y:0}}>{front.name}</motion.span></button><button aria-label={ar?'التالي':en?'Next':'Suivant'} onClick={()=>{pause(true);move(1)}}><ChevronRight/></button>{!reduced&&<button aria-label={paused?(ar?'تشغيل':en?'Play':'Lecture'):(ar?'إيقاف مؤقت':'Pause')} onClick={()=>pause(!paused)}>{paused?<Play/>:<Pause/>}</button>}</div>}</div>
 }

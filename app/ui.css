@@ -116,3 +116,28 @@ html[data-theme=dark] .store .hero{background-color:#02100b;background-blend-mod
 .receiptRow img{max-width:42%;max-height:135px;object-fit:contain;border-radius:8px;border:1px solid var(--outline)}
 .receiptRow button{border-style:solid;font-size:14px}
 @media(prefers-reduced-motion:no-preference){.receiptRow,.receiptImage{animation:xyz-in .24s ease-out}.receiptPick:active{transform:scale(.98)}}
+
+/* Language selector: keeps the header compact at phone widths. */
+.language-picker{position:relative;flex:none;z-index:40}
+.tools .language-picker .locale{gap:5px;min-width:48px;padding:0 7px;justify-content:center}
+.locale-chevron{width:12px;height:12px;transition:transform .2s}
+.language-options{position:absolute;inset-inline-end:0;top:calc(100% + 10px);width:148px;padding:6px;border:1px solid var(--outline);border-radius:15px;background:var(--surface);color:var(--on-surface);box-shadow:var(--shadow-md);transform-origin:top}
+.tools .language-options button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;padding:0 9px;border-radius:10px;color:inherit;font-size:14px}
+.language-options button[aria-pressed=true]{background:color-mix(in srgb,var(--green) 12%,transparent);font-weight:600}
+.language-options button:hover{background:color-mix(in srgb,var(--green) 8%,transparent)}
+.product-benefits{list-style:none;display:grid;gap:10px;padding:0;margin:18px 0}
+.product-benefits li{display:flex;gap:9px;align-items:flex-start;font-size:14px;line-height:1.5}
+.product-benefits svg{margin-top:2px;color:var(--green);flex-shrink:0}
+.feature-disclaimer{font-size:12px;color:var(--muted);line-height:1.45}
+@media(max-width:680px){.tools .language-picker .locale{padding:0 4px;min-width:35px;gap:0}.tools .locale-chevron{display:none}}
+.how-to{padding:24px 0 38px}
+.how-heading{margin-bottom:22px}
+.how-heading h2{font-family:var(--font-display);font-size:clamp(26px,4vw,38px);margin:0}
+.how-heading p{color:var(--muted);max-width:580px}
+.how-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.how-grid article{border:1px solid var(--outline);background:var(--surface);padding:22px;border-radius:var(--r-lg);transition:transform .25s,box-shadow .25s}
+.how-grid article>span{font-size:13px;font-weight:700;color:var(--green);letter-spacing:.08em}
+.how-grid article h3{margin:12px 0 6px;font-size:18px}
+.how-grid article p{color:var(--muted);font-size:14px;margin:0}
+@media(hover:hover){.how-grid article:hover{transform:translateY(-3px);box-shadow:var(--shadow-md)}}
+@media(max-width:680px){.how-grid{grid-template-columns:1fr;gap:10px}.how-grid article{padding:17px}.how-to{padding:20px 0}}

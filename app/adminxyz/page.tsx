@@ -7,6 +7,7 @@ import {Brand,Cover} from '../art'
 import {hydrate,highlighted,link,imageUrl,defaults,money,ready,sales,steps,supaUrl,publishable,type Product,type Order,type Store} from '../../lib/catalog'
 import {ReceiptInput} from '../receipt'
 import {TelegramSettings} from './telegram'
+import {englishDuration,languages} from '../../lib/product-copy'
 import {Paperclip,Plus,Trash2,Save,LogOut,Check,RotateCcw} from 'lucide-react'
 import '../panel.css'
 const art=[...defaults.products.map(p=>p.art),'other']
@@ -151,22 +152,24 @@ export default function Admin(){
  <label>Visuel<select value={p.art} onChange={e=>{p.art=e.target.value;edit()}}>{art.map(x=><option key={x}>{x}</option>)}</select></label>
  <label>Catégorie<select value={p.category} onChange={e=>{p.category=Number(e.target.value);edit()}}>{config.site.labels.slice(1).map(([k],i)=><option key={k} value={i+1}>{k}</option>)}</select></label>
  <label>Description française<textarea maxLength={200} value={p.fr} onChange={e=>{p.fr=e.target.value;edit()}}/></label>
- <label>Description arabe<textarea dir="rtl" maxLength={200} value={p.ar} onChange={e=>{p.ar=e.target.value;edit()}}/></label></div>
+ <label>Description arabe<textarea dir="rtl" maxLength={200} value={p.ar} onChange={e=>{p.ar=e.target.value;edit()}}/></label><label>Description anglaise<textarea maxLength={200} value={p.en||''} onChange={e=>{p.en=e.target.value;edit()}}/></label></div>
+ <h3>Points forts · un par ligne</h3><div className="fields">{languages.map(lang=><label key={lang}>Points forts · {lang.toUpperCase()}<textarea rows={4} maxLength={600} dir={lang==='ar'?'rtl':'ltr'} value={p.features?.[lang]?.join('\n')||''} onChange={e=>{p.features??={fr:[],ar:[],en:[]};p.features[lang]=e.target.value.split('\n');edit()}}/></label>)}</div>
  <Picture title="Image du produit" value={p.image} save={v=>{p.image=v;edit()}}/>
  <label><input type="checkbox" checked={p.featured??highlighted.includes(p.art)} onChange={e=>{p.featured=e.target.checked;edit()}}/> Mettre à la une (les six premiers produits sélectionnés)</label>
  <label><input type="checkbox" checked={p.visible} onChange={()=>{p.visible=!p.visible;edit()}}/> Visible en boutique</label>
  <h3>Formules</h3>
  {p.plans.map((o,j)=><div className="tier" key={j}>
- <label>Offre et durée<input value={o.label} maxLength={85} placeholder="Pro · 1 mois" onChange={e=>{o.label=e.target.value;edit()}}/></label>
+ <label>Offre et durée<input value={o.label} maxLength={85} placeholder="Pro · 1 mois" onChange={e=>{if(!o.en||o.en===englishDuration(o.label))o.en=englishDuration(e.target.value);o.label=e.target.value;edit()}}/></label>
  <label>En arabe<input dir="rtl" value={o.ar} maxLength={85} onChange={e=>{o.ar=e.target.value;edit()}}/></label>
+ <label>En anglais<input value={o.en||''} maxLength={85} onChange={e=>{o.en=e.target.value;edit()}}/></label>
 
  <label><input type="checkbox" checked={o.enabled} onChange={()=>{o.enabled=!o.enabled;edit()}}/> Active</label>
  <div className="spread"><Sort items={p.plans} index={j} edit={edit}/><button aria-label="Supprimer la formule" onClick={()=>{p.plans.splice(j,1);edit()}}><Trash2/></button></div>
  <Pricing plan={o} costs={costs} edit={edit}/>
  </div>)}
- <div className="spread"><button onClick={()=>{p.plans.push({uid:crypto.randomUUID(),label:'',ar:'',enabled:true,price:null});edit()}}><Plus/>Formule</button><button className="red" onClick={()=>remove(p)}><Trash2/>Retirer le produit</button></div>
+ <div className="spread"><button onClick={()=>{p.plans.push({uid:crypto.randomUUID(),label:'',ar:'',en:'',enabled:true,price:null});edit()}}><Plus/>Formule</button><button className="red" onClick={()=>remove(p)}><Trash2/>Retirer le produit</button></div>
  </details>)}
- <button className="btn outline" onClick={()=>{config.products.push({name:'',id:crypto.randomUUID(),category:config.site.labels.length-1,art:'other',ar:'',fr:'',visible:false,plans:[]});edit()}}><Plus/>Ajouter un produit</button>
+ <button className="btn outline" onClick={()=>{config.products.push({name:'',id:crypto.randomUUID(),category:config.site.labels.length-1,art:'other',ar:'',fr:'',en:'',features:{fr:[],ar:[],en:[]},visible:false,plans:[]});edit()}}><Plus/>Ajouter un produit</button>
  </>}
  {tab===1&&<>
  <div className="spread"><label>Rechercher<input type="search" value={search} onChange={e=>find(e.target.value)} placeholder="E-mail, référence, produit…"/></label><button onClick={refresh}><RotateCcw/>Actualiser</button></div>
