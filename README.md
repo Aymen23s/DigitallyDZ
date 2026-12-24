@@ -31,3 +31,11 @@ Run node --test tests/checkout.cjs for an isolated simulated transfer and custom
 Apply private_payment_receipts after private_store_finances. In Paiements, set Reçu obligatoire per method and save. Existing methods accept orders with a transfer reference alone. Tester un reçu only previews an image in memory.
 
 The customer can attach a JPG, PNG or WebP up to 6 MiB. The browser resizes it and the server decodes and re-encodes a bounded JPEG before inserting it with the order. The public tracking role cannot select the receipt or its presence flag. The owner loads a single image on request under Commandes. Verify the actual credit, amount and reference on the bank statement before approving. After review the owner can remove the image while preserving the order. No automatic expiry is configured.
+
+## Telegram order notifications
+
+Optional, disabled until both server-only production variables `DZ_TELEGRAM_BOT_TOKEN` and `DZ_TELEGRAM_CHAT_ID` are present. Create a dedicated bot via [BotFather](https://t.me/BotFather), start its private chat, and get the numeric private chat ID from that bot’s official `getUpdates` response. Use the Vercel Secret environment variables UI; never put the token in the repo or share it in a message. Redeploy and open Telegram in the authenticated owner dashboard to send a clearly labelled no-order test. Use a private chat only (positive numeric ID). Do not set preview credentials pointing at the production chat.
+
+Only a successful real order insert can trigger an alert. Only amount and item count, plus the owner dashboard link, are included. No customer identifiers, tracking codes, payment references, receipts, or supplier costs are sent. If Telegram fails or is slow, the order still remains in the dashboard; delivery is best-effort, not a durable notification queue. Simulated orders do not trigger alerts. Test requests require the authenticated owner RLS policy. The sales switch remains unchanged.
+
+Run `node --test tests/checkout.cjs tests/telegram.cjs` with local mock data; no actual alerts are sent.

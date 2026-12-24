@@ -2,6 +2,7 @@ import {backend,catalog,json} from '../../../lib/server'
 import {randomBytes} from 'node:crypto'
 import {receiptLimit,receiptSide} from '../../../lib/receipt'
 import sharp from 'sharp'
+import {notifyOrder} from '../../../lib/telegram'
 
 async function readOrder(req:Request){
  const max=receiptLimit+48000
@@ -61,6 +62,10 @@ export async function POST(req:Request){
  if(!receipt_jpeg&&(method.receiptRequired||v.receipt!==undefined))return fail(422)
  const code=randomBytes(12).toString('hex').toUpperCase()
  const {error}=await backend().from('dz_orders').insert({code,receipt_jpeg,products,total,method:method.name,customer:v.email.trim(),reference:v.reference.trim()})
- return error?fail(409):json({code,total,products,status:0},201)
+ if(error)return fail(409)
+ // A Telegram error must never undo a saved order or cause a customer retry.
+ const notified=await notifyOrder(total,products.length)
+ if(notified==='failed')console.warn('Digitally DZ: Telegram order notification not confirmed')
+ return json({code,total,products,status:0},201)
  }catch{return fail()}
 }

@@ -6,6 +6,7 @@ import {createElement,useState,useEffect,useRef} from 'react'
 import {Brand,Cover} from '../art'
 import {hydrate,highlighted,link,imageUrl,defaults,money,ready,sales,steps,supaUrl,publishable,type Product,type Order,type Store} from '../../lib/catalog'
 import {ReceiptInput} from '../receipt'
+import {TelegramSettings} from './telegram'
 import {Paperclip,Plus,Trash2,Save,LogOut,Check,RotateCcw} from 'lucide-react'
 import '../panel.css'
 const art=[...defaults.products.map(p=>p.art),'other']
@@ -129,8 +130,9 @@ export default function Admin(){
  </form>:<div className="wrap desk">
  <h1>Gestion de la boutique</h1><p>{sales&&config.open?'Commandes ouvertes':'Mode aperçu · Aucun paiement réel'}</p>
  <div className="metrics">{[['En ligne',config.products.filter(p=>p.visible).length],['À vérifier',orders.filter(o=>o.status===0).length],['À livrer',orders.filter(o=>o.status===1).length],['Encaissé · 500 dernières',money(paid.reduce((sum,o)=>sum+o.total,0))]].map(([k,v])=><section key={k}>{k}<strong>{v}</strong></section>)}</div>
- <div className="panelnav">{['Produits','Commandes','Paiements','Vitrine','Style et liens','FAQ','Finances'].map((s,i)=><button aria-pressed={tab===i} key={s} onClick={()=>go(i)}>{s}</button>)}</div>
+ <div className="panelnav">{['Produits','Commandes','Paiements','Vitrine','Style et liens','FAQ','Finances','Telegram'].map((s,i)=><button aria-pressed={tab===i} key={s} onClick={()=>go(i)}>{s}</button>)}</div>
  <fieldset key={tab} disabled={busy}>
+ {tab===7&&db&&<TelegramSettings db={db}/>}
  {tab===6&&db&&<Finance db={db} products={config.products} costs={costs} edit={edit} dirty={changed}/>}
  {tab>=3&&tab<=5&&<Editor tab={tab} site={config.site} edit={edit}/>}
  {tab===0&&<>
