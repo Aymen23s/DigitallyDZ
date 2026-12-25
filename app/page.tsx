@@ -24,7 +24,7 @@ function tilt(e:React.PointerEvent<HTMLElement>){
 function reset(e:React.PointerEvent<HTMLElement>){e.currentTarget.style.removeProperty('--rx');e.currentTarget.style.removeProperty('--ry')}
 export default function Page(){
  const [store,setStore]=useState(()=>hydrate(defaults)),[language,setLanguage]=useState<Language>('fr'),[query,search]=useState(''),[fav,like]=useState<string[]>([]),[bag,pack]=useState<Line[]>([]),[category,filter]=useState(0),[onlyFav,subset]=useState(false)
- const [dialog,view]=useState(''),[id,choose]=useState(''),[plan,select]=useState(-1),[method,pay]=useState(''),[notice,tell]=useState(''),[code,setCode]=useState(''),[order,setOrder]=useState<Order|null>(null),[busy,wait]=useState(false),[offline,warn]=useState(false)
+ const [dialog,view]=useState(''),[id,choose]=useState(''),[plan,select]=useState(-1),[method,pay]=useState(''),[notice,tell]=useState(''),[code,setCode]=useState(''),[order,setOrder]=useState<Order|null>(null),[busy,wait]=useState(false),[offline,warn]=useState(false),[catalogPending,setCatalogPending]=useState(ready)
  const site=store.site, social=site.links, ar=language==='ar', local=(pair:string[])=>localized(pair,language)
  const copy=(k:keyof typeof site.text)=>local(site.text[k])
  const modal=useRef<HTMLDialogElement>(null),toast=useRef<ReturnType<typeof setTimeout>|null>(null),reduced=useReducedMotion()
@@ -35,7 +35,7 @@ export default function Page(){
  useEffect(()=>{
  like(read('saved',[]));pack(read('bag',[]));setLanguage(read<Language>('language',read('ar',false)?'ar':'fr'));setCode(read('last',''))
  function apply(data:Store){
- const current=hydrate(data);setStore(current)
+ const current=hydrate(data);setStore(current);setCatalogPending(false)
  const saved=read<Language>('language',read<boolean>('ar',false)?'ar':(languages.includes(current.site.language as Language)?current.site.language as Language:'fr'))
  setLanguage(languages.includes(saved)?saved:'fr')
  }
@@ -44,23 +44,25 @@ export default function Page(){
  window.addEventListener('message',receive);parent.postMessage('preview-ready',location.origin)
  return()=>window.removeEventListener('message',receive)
  }
- if(ready)fetch('/api/store',{cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();apply(await r.json())}).catch(()=>warn(true))
+ if(ready)fetch('/api/store',{cache:'no-store',signal:AbortSignal.timeout(10000)}).then(async r=>{if(!r.ok)throw Error();apply(await r.json())}).catch(()=>{warn(true);setCatalogPending(false)})
  return()=>{if(toast.current)clearTimeout(toast.current)}
  },[])
  useEffect(()=>{document.documentElement.lang=language;document.documentElement.dir=ar?'rtl':'ltr';document.title=site.name+' — '+localized(site.text.catalog,language)},[language,ar,site.name,site.text.catalog])
  const products=store.products.filter(p=>p.visible)
  const featured=products.filter(p=>p.featured??highlighted.includes(p.art)).slice(0,6)
  const product=products.find(p=>p.id===id)
- const show=(p:Product)=>{choose(p.id);select(firstPlans(p));pay(store.methods.find(m=>m.enabled&&m.details.trim())?.name||'');open('product')}
+ const show=(p:Product)=>{if(catalogPending)return;choose(p.id);select(firstPlans(p));pay(store.methods.find(m=>m.enabled&&m.details.trim())?.name||'');open('product')}
  const proposal=product?.plans[plan]
  const active=products.filter(p=>(!onlyFav||fav.includes(p.id))&&(!category||p.category===category)&&[p.name,p.fr,p.ar,p.en,p.art].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
  function toggle(k:string){const exists=fav.includes(k),next=exists?fav.filter(x=>x!==k):[...fav,k];like(next);put('saved',next);message(exists?t('Retiré des favoris','تم الحذف من المفضلة',"Removed from favourites"):t('Ajouté aux favoris','تمت الإضافة إلى المفضلة',"Added to favourites"))}
  function update(v:Line[]){pack(v);put('bag',v)}
  const cart=bag.flatMap(line=>{const p=products.find(x=>x.id===line.id),o=p?.plans[line.plan];return p&&o?.enabled&&o.label===line.label&&o.price===line.price?[{p,o,line}]:[]})
- const total=cart.reduce((sum,x)=>sum+(x.o.price||0),0),complete=cart.every(x=>!!x.o.price),live=ready&&sales&&store.open&&!offline
+ const total=cart.reduce((sum,x)=>sum+(x.o.price||0),0),complete=cart.every(x=>!!x.o.price),live=ready&&sales&&store.open&&!offline&&!catalogPending
  const methods=store.methods.filter(p=>p.enabled&&p.details.trim())
  const chosen=methods.find(x=>x.name===method)
  const price=(n:number|null)=>n?money(n):t('Tarif à venir','السعر قريباً',"Price coming soon")
+ const previewNotice=t('Catalogue en avant-première · Aucun paiement accepté','معاينة الكتالوج · لا نقبل المدفوعات',"Catalogue preview · No payments accepted")
+ const unavailablePlan=t('Commande à venir','الطلب غير متاح بعد',"Not orderable yet")
  const label=(p:{label:string,ar?:string,en?:string})=>language==='en'?(p.en||englishDuration(p.label)):ar&&p.ar?p.ar:p.label
  function add(){
  if(!proposal||!product)return
@@ -119,10 +121,11 @@ export default function Page(){
  <div className="tools">{createElement("xyz-theme")}
  <LanguagePicker language={language} onChange={v=>{setLanguage(v);put('language',v);tell('')}}/>
  <button aria-label={t('Favoris','المفضلة',"Favourites")} aria-pressed={onlyFav} onClick={favorites}><Heart fill={onlyFav?'currentColor':'none'}/>{fav.length>0&&<sup>{fav.length}</sup>}</button>
- <button className="basket" onClick={()=>open('bag')} aria-label={t('Panier','السلة',"Cart")}><ShoppingBag/><span>{t('Panier','السلة',"Cart")}</span><motion.b key={cart.length} initial={{scale:.65}} animate={{scale:1}}>{cart.length}</motion.b></button>
+ <button className="basket" disabled={catalogPending} onClick={()=>open('bag')} aria-label={t('Panier','السلة',"Cart")}><ShoppingBag/><span>{t('Panier','السلة',"Cart")}</span><motion.b key={cart.length} initial={{scale:.65}} animate={{scale:1}}>{cart.length}</motion.b></button>
  <button className="menu" aria-label={t("Menu","القائمة","Menu")} onClick={()=>open('nav')}><Menu/></button>
  </div></div></header>
  {copy('notice')&&<div className="announcement">{copy('notice')}</div>}
+ {!live&&<div className="announcement" role="status">{previewNotice}</div>}
  <section className="hero">
  <div className={featured.length?'wrap billboard':'wrap billboard solo'}>
  <div className="pitch"><AgentIntro badge={copy('badge')} heading={copy('heading')} accent={copy('accent')} intro={copy('intro')} language={language}/>
@@ -130,23 +133,24 @@ export default function Page(){
  <Orbit rotation={site.rotation} items={featured} show={show} language={language}/>
  </div></section>
  <section className="wrap catalog" id="catalogue">
- <div className="heading"><h2>{onlyFav?t('Mes favoris','مفضلتي',"My favourites"):copy('catalog')} <small>{active.length}</small></h2>
+ <div className="heading"><h2>{onlyFav?t('Mes favoris','مفضلتي',"My favourites"):copy('catalog')} <small>{catalogPending?'…':active.length}</small></h2>
  <label className="search"><Search/><input type="search" aria-label={t('Rechercher','البحث',"Search")} placeholder={t('Rechercher un service…','ابحث عن خدمة…',"Search for a service…")} value={query} onChange={e=>search(e.target.value)}/></label></div>
  <div className="filters">{site.labels.map((labels,k)=>{const Icon=categoriesIcons[k]||Layers
  return (!k||products.some(p=>p.category===k))&&<button key={k} aria-pressed={category===k} onClick={()=>filter(k)}>{category===k&&<motion.i layoutId="filter" transition={{type:'spring',damping:28,stiffness:340}}/>}<Icon/><span>{local(labels)}</span></button>})}</div>
  {offline&&<p role="alert">{t('Connexion indisponible. Aperçu du catalogue.','الاتصال غير متاح. هذه معاينة فقط.',"Connection unavailable. Showing catalogue preview.")}</p>}
- <motion.div layout className="grid"><AnimatePresence mode="popLayout" initial={false}>{active.map((p,i)=>{
+ {catalogPending&&<div className="empty" role="status"><p>{t("Chargement des offres…","جارٍ تحميل العروض…","Loading offers…")}</p></div>}
+ <motion.div layout className="grid"><AnimatePresence mode="popLayout" initial={false}>{(catalogPending?[]:active).map((p,i)=>{
  const saved=fav.includes(p.id),min=fromPrice(p)
  const benefits=(p.features?.[language]||[]).filter(Boolean).slice(0,3),durations=p.plans.filter(o=>o.enabled)
  return <motion.article key={p.id} layout className="cardSlot" initial={{opacity:0,y:14}} animate={{opacity:1,y:0}} exit={{opacity:0,scale:.94}} transition={{duration:reduced?0:.26,delay:Math.min(i*.025,.12)}} onPointerMove={tilt} onPointerLeave={reset} onPointerCancel={reset}>
  <div className="product-card" style={{animationDelay:Math.min(i,4)*65+'ms'}}>
  <button className="product" onClick={()=>show(p)}><Cover art={p.art} image={p.image}/><div className="pc-body"><h3 dir="auto">{p.name}</h3><p>{describe(p)}</p>
  {benefits.length>0&&<span className="card-benefits">{benefits.map((benefit,k)=><span key={k}><Check size={16}/><span>{benefit}</span></span>)}</span>}
- {durations.length>0&&<span className="card-durations"><small>{t('Durées proposées','المدد المقترحة',"Plan durations")}</small><span>{durations.map((o,i)=><span className="duration-chip" key={i}>{label(o)}</span>)}</span></span>}
- <div className="priceRow"><div>{min&&<small>{t('Dès','ابتداءً من',"From")} </small>}<strong dir={min?'ltr':'auto'}>{price(min)}</strong></div><span className="offer-cta">{t("Détails de l’offre","تفاصيل العرض","View offer")}<ChevronRight/></span></div></div></button>
+ {durations.length>0&&<span className="card-durations"><small>{live?t('Durées proposées','المدد المقترحة',"Plan durations"):t('Durées indicatives','مدد الاشتراك المقترحة',"Proposed durations")}</small><span>{durations.map((o,i)=><span className="duration-chip" key={i}>{label(o)}</span>)}</span></span>}
+ <div className="priceRow"><div>{min&&<small>{live?t('Dès','ابتداءً من',"From"):t('Prix indicatif dès','سعر تقديري ابتداءً من',"Indicative price from")} </small>}<strong dir={min?'ltr':'auto'}>{min?price(min):durations.length?price(null):t('Offres à venir','عروض قريباً',"Plans coming soon")}</strong></div><span className="offer-cta">{live&&min?t("Détails de l’offre","تفاصيل العرض","View offer"):t("Voir les détails","عرض التفاصيل","View details")}<ChevronRight/></span></div></div></button>
  <button className="save" aria-label={t('Favori ','المفضلة ',"Favourite ")+p.name} aria-pressed={saved} onClick={()=>toggle(p.id)}><motion.span key={+saved} initial={false} animate={{scale:saved&&!reduced?[1,1.36,1]:1}}><Heart fill={saved?'currentColor':'none'}/></motion.span></button>
  </div></motion.article>})}</AnimatePresence></motion.div>
- {!active.length&&<div className="empty"><Search/><p>{t('Aucune offre dans cette sélection.','لا توجد عروض لهذه الخيارات.',"No offers match your selection.")}</p><button className="btn" onClick={()=>{filter(0);search('');subset(false)}}>{t('Tout afficher','عرض الكل',"Show all")}</button></div>}
+ {!catalogPending&&!active.length&&<div className="empty"><Search/><p>{t('Aucune offre dans cette sélection.','لا توجد عروض لهذه الخيارات.',"No offers match your selection.")}</p><button className="btn" onClick={()=>{filter(0);search('');subset(false)}}>{t('Tout afficher','عرض الكل',"Show all")}</button></div>}
  </section>
  <section className="wrap how-to" aria-labelledby="how-title">
  <div className="how-heading"><h2 id="how-title">{t('Comment commander ?','كيف أطلب؟','How to order')}</h2><p>{t('Choisissez, vérifiez votre commande et suivez son statut au même endroit.','اختر عرضك وتحقق من الطلب وتابع حالته في مكان واحد.','Choose a plan, review your order and follow its status in one place.')}</p></div>
@@ -164,17 +168,17 @@ export default function Page(){
  <motion.div key={dialog} initial={{opacity:0,y:9}} animate={{opacity:1,y:0}} transition={{duration:.23}}>
  {dialog==='nav'&&<div className="drawer">{links}{socials}</div>}
  {dialog==='product'&&product&&<><div className="offer-head"><Cover art={product.art} image={product.image}/><div><span className="offer-eyebrow">{local(site.labels[product.category]||site.labels[0])}</span><h2>{product.name}</h2><p>{describe(product)}</p></div></div><div className="pad offer-body">
- {proposal?<><h3>{t('Choisissez votre durée','اختر مدة الاشتراك',"Choose your duration")}</h3><div className="plans offer-plans">{product.plans.map((o,i)=>o.enabled&&<button aria-pressed={plan===i} key={i} disabled={busy} onClick={()=>select(i)}><span>{label(o)}</span><b dir={o.price?'ltr':'auto'}>{price(o.price)}</b><i>{i===plan&&<Check/>}</i></button>)}</div>
+ {proposal?<><h3>{t('Choisissez votre durée','اختر مدة الاشتراك',"Choose your duration")}</h3><div className="plans offer-plans">{product.plans.map((o,i)=>o.enabled&&<button aria-pressed={plan===i} key={i} disabled={busy} onClick={()=>select(i)}><span>{label(o)}</span><b dir={o.price?'ltr':'auto'}>{o.price?price(o.price):unavailablePlan}</b><i>{i===plan&&<Check/>}</i></button>)}</div>
  {live?proposal.price&&methods.length?paymentForm(proposal.price,true):<p className="hint">{t('Cette formule n’est pas encore disponible à la commande.','هذا العرض غير متاح للطلب بعد.',"This plan is not available to order yet.")}</p>:<div className="offer-preview"><p className="hint">{t('Aperçu sans paiement. Vous pouvez tester le parcours de commande sans transmettre de données.','معاينة دون دفع. يمكنك تجربة الطلب دون إرسال بيانات.',"Preview only. Test the order flow without paying or submitting personal data.")}</p><h3>{t('Paiement','الدفع',"Payment")}</h3><div className="preview-payment"><strong>{t('Paiement désactivé','الدفع غير مفعل',"Payments disabled")}</strong><span>{t('Les modes de paiement seront affichés à l’ouverture.','ستظهر طرق الدفع عند افتتاح المتجر.',"Payment methods will appear when the store opens.")}</span></div></div>}
  </>:<p>{t('Les formules seront publiées après confirmation.','سننشر العروض بعد التأكيد.',"Plans will be published once confirmed.")}</p>}
  {product.features?.[language]?.length?<div className="offer-benefits"><h3>{t('Avantages inclus','المزايا',"Plan benefits")}</h3><ul className="product-benefits">{product.features[language].filter(Boolean).map((benefit,i)=><li key={i}><CheckCircle2 size={17}/><span>{benefit}</span></li>)}</ul><p className="feature-disclaimer">{t("Fonctionnalités disponibles selon la formule et l’éligibilité du compte.","الميزات المتاحة حسب العرض وأهلية الحساب.","Features depend on your plan and account eligibility.")}</p></div>:null}
- {proposal&&<div className="offer-actions"><div><small>{t('Total','المجموع',"Total")}</small><strong dir={proposal.price?'ltr':'auto'}>{price(proposal.price)}</strong></div><div className="offer-buttons">{!live&&<button className="btn" disabled={busy} onClick={()=>place(new FormData(),true)}>{t('Simuler la commande','تجربة الطلب',"Simulate order")}</button>}<button className="btn outline" disabled={busy||(live&&!proposal.price)} onClick={add}><ShoppingBag/>{t('Ajouter au panier','أضف إلى السلة',"Add to cart")}</button></div></div>}
+ {proposal&&<div className="offer-actions"><div><small>{live?t('Total','المجموع',"Total"):t('Prix indicatif','سعر تقديري',"Indicative price")}</small><strong dir={proposal.price?'ltr':'auto'}>{proposal.price?price(proposal.price):unavailablePlan}</strong></div><div className="offer-buttons">{!live&&<button className="btn" disabled={busy} onClick={()=>place(new FormData(),true)}>{t('Simuler la commande','تجربة الطلب',"Simulate order")}</button>}<button className="btn outline" disabled={busy||(live&&!proposal.price)} onClick={add}><ShoppingBag/>{live?t('Ajouter au panier','أضف إلى السلة',"Add to cart"):t('Ajouter au panier test','أضف إلى سلة التجربة',"Add to test cart")}</button></div></div>}
  {link(social.whatsapp)&&<a className="plain" href={social.whatsapp+'?text='+encodeURIComponent(t('Bonjour '+site.name+', je voudrais des renseignements sur ','أريد معلومات عن ','Hello '+site.name+', I would like information about ')+product.name)}><Logo art="whatsapp"/>{t('Poser une question','استفسر عن العرض',"Ask a question")}</a>}
  </div></>}
- {dialog==='bag'&&<div className="pad"><h2>{t('Mon panier','سلة المشتريات',"My cart")}</h2>
+ {dialog==='bag'&&<div className="pad"><h2>{live?t('Mon panier','سلة المشتريات',"My cart"):t('Panier test','سلة التجربة',"Test cart")}</h2>
  {bag.length>cart.length&&<p>{t('Les offres modifiées ou retirées sont exclues.','تم استبعاد العروض المتغيرة أو المحذوفة.',"Changed or removed offers have been excluded.")}</p>}
  {cart.map(({p,o,line})=><div className="line" key={p.id+':'+line.plan}><div><b>{p.name}</b><small>{label(o)}</small></div><strong>{price(o.price)}</strong><button aria-label={t('Retirer ','حذف ',"Remove ")+p.name} onClick={()=>update(cart.filter(x=>x.line!==line).map(x=>x.line))}><Trash2/></button></div>)}
- {cart.length?<><div className="total">{t("Total","المجموع","Total")} <b>{price(complete?total:null)}</b></div>
+ {cart.length?<><div className="total">{live?t("Total","المجموع","Total"):t("Total indicatif","المجموع التقديري","Indicative total")} <b>{price(complete?total:null)}</b></div>
  {!live&&<p className="hint">{t('Essai sur cet appareil. Aucun paiement ni livraison.','تجربة على هذا الجهاز دون دفع أو تسليم.',"Local simulation. No payment or delivery.")}</p>}
  <button disabled={busy||(live&&(!complete||!methods.length))} className="btn full" onClick={()=>{if(live){pay(methods[0].name);open('pay')}else place(new FormData())}}>{live?t('Passer au paiement','الدفع',"Continue to payment"):t('Simuler la commande','تجربة الطلب',"Simulate order")}</button></>:<p>{t('Votre panier est vide.','سلتك فارغة.',"Your cart is empty.")}</p>}
  <button className="plain" onClick={()=>open('')}>{t('Continuer mes achats','متابعة التسوق',"Continue shopping")}</button></div>}

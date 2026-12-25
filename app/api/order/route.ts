@@ -57,6 +57,7 @@ export async function POST(req:Request){
   const plan=p?.plans[l.plan],key=JSON.stringify([l.id,l.plan])
   if(!p||!Number.isInteger(l.plan)||!plan?.enabled||!plan.price||!Number.isSafeInteger(plan.price)||plan.price<1||plan.price!==l.price||plan.label!==l.label||seen.has(key))return fail(409)
   seen.add(key);products.push({planId:plan.uid,name:p.name,label:plan.label,price:plan.price});total+=plan.price
+  if(!Number.isSafeInteger(total))return fail(409)
  }
  const receipt_jpeg=v.receipt===undefined?null:await normalizeReceipt(v.receipt)
  if(!receipt_jpeg&&(method.receiptRequired||v.receipt!==undefined))return fail(422)
