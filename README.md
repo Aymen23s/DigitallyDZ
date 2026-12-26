@@ -16,6 +16,8 @@ Deployment uses Vercel's Next.js preset. Keep NEXT_PUBLIC_ALLOW_SALES=false for 
 
 ## Design references
 
+Read [DESIGN.md](DESIGN.md) for the project-specific design system and the Awesome Design MD integration; [AGENTS.md](AGENTS.md) guides coding agents on design changes and review.
+
 Based on the commerce design tokens and product card layout from [Meykiio/design-systems, 02 Commerce Storefront](https://github.com/Meykiio/design-systems/tree/main/systems/02-commerce-storefront). Custom motion and accessibility behavior informed by [Frontend UX Motion Skills](https://github.com/AbdullahNaveed/frontend-ux-motion-skills) and [UI UX Pro Max](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill). Product identifiers from Simple Icons and custom SVGs. Product marks belong to their respective owners. The Digitally DZ monogram is adapted from the owner's artwork.
 
 ## Owner finance setup
