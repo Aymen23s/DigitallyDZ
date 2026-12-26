@@ -55,12 +55,12 @@ Use variables instead of introducing near-duplicates. Maintain light/dark/system
 ### Storefront
 - Keep a concise sticky navigation with brand, catalog, track order, help, cart, favorites, and accessible theme/language controls. Don't expose owner-only controls to customers.
 - Hero: preserve the two-part branded introduction and 3D service orbit; on phones stack the layout and keep content legible. Maintain the existing user-configured copy in French, Arabic and English.
-- Catalog: accurate category counts, search, filters, product identity, short factual descriptions, supported benefits, duration and price. Reuse the responsive grid (4/3/2 columns at existing breakpoints), cover art, and aligned actions. Missing prices/disabled offers must not pretend to be purchasable.
+- Catalog: accurate category counts, search, filters, product identity, short factual descriptions, supported benefits, duration and price. Reuse the responsive grid (3 columns above 960px, 2 from 681–960px, 1 through 680px), cover art, and aligned actions. Missing prices/disabled offers must not pretend to be purchasable.
 - Offer sheet: readable duration selectors and full price, clear unavailable/preview states, transparent payment choices, benefits and a sticky accessible summary/action area. Preserve keyboard focus, close behavior, internal scrolling, mobile safe areas and receipt validation. Do not hide important conditions under decorative effects.
 - Cart, tracking and help: consistent feedback, status labels and clear next actions. Maintain preview/simulated-order distinctions.
 
 ### Owner dashboard and pricing worksheet
-- Apply Linear-inspired quiet hierarchy: dense but legible sections, consistent border and typographic scale, tabular DZD amounts, unambiguous status text and obvious save/error feedback.
+- Apply Linear-inspired quiet hierarchy: persistent icon navigation on desktop and a wrapping section grid on mobile; dense but legible sections, consistent border and typographic scale, tabular DZD amounts, unambiguous status text and obvious save/error feedback.
 - Distinguish destructive actions and unsaved values. Keep supplier costs, receipts, order and owner data private. Do not expose administrative routes, credentials, payment data, permissions or private storage through UI work.
 - Keep existing business logic, authentication/RLS, payment and sales gates, pricing, catalogue data, tracking, and Telegram notification behavior untouched unless explicitly requested. Never use production data for design examples.
 

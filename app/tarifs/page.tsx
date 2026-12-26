@@ -17,13 +17,13 @@ export default function PriceSheet(){
  show(out)
  try{await navigator.clipboard.writeText(out);note('Copié. Collez la liste dans la conversation.')}catch{note('Sélectionnez le texte ci-dessous pour le copier.')}
  }
- return <main className="admin"><header><div className="bar wrap"><Brand/><a href="/">Boutique</a>{createElement("xyz-theme")}</div></header>
+ return <main className="admin price-sheet"><header><div className="bar wrap"><Brand/><a href="/">Boutique</a>{createElement("xyz-theme")}</div></header>
  <div className="wrap desk">
- <h1>Formules et tarifs</h1>
- <p>Modifiez les durées proposées et saisissez vos prix de vente en DA. Ajoutez le type d’accès, le délai de livraison et la garantie. Supprimez les formules indisponibles.</p>
+ <div className="price-overview"><div><div className="owner-kicker">Grille de tarifs · DA</div><h1>Formules et tarifs</h1>
+ <p>Modifiez les durées proposées et saisissez vos prix de vente en DA. Ajoutez le type d’accès, le délai de livraison et la garantie. Supprimez les formules indisponibles.</p></div><div className="sheet-progress"><span>Produits renseignés</span><strong>{tally} <small>/ {draft.length}</small></strong><progress value={tally} max={draft.length} aria-label="Produits renseignés"/></div></div>
  <p className="hint">{issue?'Sauvegarde locale impossible. Copiez vos réponses avant de quitter.':'Brouillon enregistré sur cet appareil uniquement. Aucune modification de la boutique.'} Ne saisissez aucun identifiant ni mot de passe.</p>
  {draft.map((e,i)=><details key={i} open={i===0}><summary><div>{i+1}. {e.name}<small>{e.rows.filter(r=>r.price).length} / {e.rows.length} tarifs renseignés</small></div><Plus/></summary>
- {e.rows.map((r,n)=><div className="spread" key={n}><label style={{flex:1,minWidth:100}}>Formule et durée<input maxLength={80} placeholder="Nom · durée" value={r.plan} onChange={x=>{r.plan=x.target.value;change()}}/></label><label style={{width:'32%'}}>Prix / DA<input type="number" inputMode="numeric" min="1" placeholder="DA" value={r.price} onChange={x=>{r.price=x.target.value;change()}}/></label><button aria-label="Retirer" onClick={()=>{e.rows.splice(n,1);change()}}><Trash2/></button></div>)}
+ {e.rows.map((r,n)=><div className="spread price-row" key={n}><label>Formule et durée<input maxLength={80} placeholder="Nom · durée" value={r.plan} onChange={x=>{r.plan=x.target.value;change()}}/></label><label>Prix / DA<input type="number" inputMode="numeric" min="1" placeholder="DA" value={r.price} onChange={x=>{r.price=x.target.value;change()}}/></label><button aria-label="Retirer" onClick={()=>{e.rows.splice(n,1);change()}}><Trash2/></button></div>)}
  <button onClick={()=>{e.rows.push({plan:'',price:''});change()}}><Plus/>Autre formule</button>
  <label>Détails<textarea rows={3} placeholder="Accès, délai, garantie, conditions…" value={e.notes} onChange={x=>{e.notes=x.target.value;change()}}/></label></details>)}
  {text&&<textarea aria-label="Liste complète" readOnly value={text} rows={12} onFocus={e=>e.target.select()}/>}

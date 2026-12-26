@@ -8,11 +8,12 @@ import {hydrate,highlighted,link,imageUrl,defaults,money,ready,sales,steps,supaU
 import {ReceiptInput} from '../receipt'
 import {TelegramSettings} from './telegram'
 import {englishDuration,languages} from '../../lib/product-copy'
-import {Paperclip,Plus,Trash2,Save,LogOut,Check,RotateCcw} from 'lucide-react'
+import {Paperclip,Plus,Trash2,Save,LogOut,Check,RotateCcw,LockKeyhole,Package,ClipboardList,CreditCard,PanelTop,Palette,CircleHelp,ChartNoAxesCombined,Send} from 'lucide-react'
 import '../panel.css'
 const art=[...defaults.products.map(p=>p.art),'other']
 const db=ready?createClient(supaUrl!,publishable!,{auth:{storageKey:'digitally-owner',detectSessionInUrl:false}}):null
 const errorText='Session expirée ou accès refusé. Reconnectez-vous.'
+const panelTabs=[{label:'Produits',icon:Package},{label:'Commandes',icon:ClipboardList},{label:'Paiements',icon:CreditCard},{label:'Vitrine',icon:PanelTop},{label:'Style et liens',icon:Palette},{label:'FAQ',icon:CircleHelp},{label:'Finances',icon:ChartNoAxesCombined},{label:'Telegram',icon:Send}]
 function ReceiptReview({order,refresh}:{order:Order,refresh:()=>Promise<void>}){
  const [jpeg,set]=useState(''),[busy,wait]=useState(false),[error,note]=useState(''),[zoom,enlarge]=useState(false)
  async function show(){
@@ -123,15 +124,15 @@ export default function Admin(){
  return <div className="admin">
  <header><div className="wrap bar"><Brand/><a href="/">Boutique</a>{createElement("xyz-theme")}{config&&<button onClick={async()=>{if(!changed||confirm('Abandonner les modifications ?')){await db?.auth.signOut({scope:'local'});set(undefined);setCosts({});saveOrders([])}}}><LogOut/>Déconnexion</button>}</div></header>
  {!config?<form className="signin" onSubmit={e=>{e.preventDefault();login(new FormData(e.currentTarget))}}>
- <h1>Administration</h1><p>Connectez-vous avec le compte propriétaire de votre portfolio.</p>
+ <div className="owner-kicker"><LockKeyhole aria-hidden="true"/>Espace propriétaire</div><h1>Administration</h1><p>Connectez-vous avec le compte propriétaire de votre portfolio.</p>
  <label>E-mail<input required name="email" type="email" autoComplete="username"/></label>
  <label>Mot de passe<input type="password" name="password" required autoComplete="current-password"/></label>
  <button className="btn full" disabled={!ready||busy}>{busy?'Connexion…':'Se connecter'}</button>
  <p role="status">{ready?info:'Base de données non configurée sur cet environnement.'}</p>
  </form>:<div className="wrap desk">
- <h1>Gestion de la boutique</h1><p>{sales&&config.open?'Commandes ouvertes':'Mode aperçu · Aucun paiement réel'}</p>
+ <div className="owner-overview"><div><div className="owner-kicker">Espace propriétaire</div><h1>Gestion de la boutique</h1></div><p className="owner-status">{sales&&config.open?'Commandes ouvertes':'Mode aperçu · Aucun paiement réel'}</p></div>
  <div className="metrics">{[['En ligne',config.products.filter(p=>p.visible).length],['À vérifier',orders.filter(o=>o.status===0).length],['À livrer',orders.filter(o=>o.status===1).length],['Encaissé · 500 dernières',money(paid.reduce((sum,o)=>sum+o.total,0))]].map(([k,v])=><section key={k}>{k}<strong>{v}</strong></section>)}</div>
- <div className="panelnav">{['Produits','Commandes','Paiements','Vitrine','Style et liens','FAQ','Finances','Telegram'].map((s,i)=><button aria-pressed={tab===i} key={s} onClick={()=>go(i)}>{s}</button>)}</div>
+ <div className="owner-workspace"><div className="panelnav" role="group" aria-label="Sections de gestion">{panelTabs.map(({label,icon:Icon},i)=><button aria-pressed={tab===i} key={label} onClick={()=>go(i)}><Icon aria-hidden="true"/><span>{label}</span></button>)}</div>
  <fieldset key={tab} disabled={busy}>
  {tab===7&&db&&<TelegramSettings db={db}/>}
  {tab===6&&db&&<Finance db={db} products={config.products} costs={costs} edit={edit} dirty={changed}/>}
@@ -184,7 +185,7 @@ export default function Admin(){
  <details><summary>Tester un reçu</summary><ReceiptInput preview/></details>
  <label><input type="checkbox" disabled={!sales} checked={config.open&&sales} onChange={()=>{config.open=!config.open;edit()}}/> Ouvrir les commandes réelles</label>
  {!sales&&<p className="hint">Les ventes sont désactivées sur cet hébergement de démonstration.</p>}</>}
- </fieldset>
+ </fieldset></div>
  <dialog className="preview" ref={preview} onClose={()=>{if(frame.current)frame.current.src='about:blank'}}>
  <div className="spread"><span>Aperçu privé · Commandes désactivées</span><button onClick={()=>preview.current?.close()}>Fermer</button></div>
  <iframe ref={frame} title="Aperçu de la boutique" src="about:blank"/></dialog>

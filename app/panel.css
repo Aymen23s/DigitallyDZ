@@ -64,3 +64,145 @@
 .admin .receiptImage{overflow:auto;max-height:65vh;border-radius:10px;overscroll-behavior:contain}
 .admin .receiptImage img{display:block;margin:auto;width:auto;max-width:100%;height:auto}
 .admin .receiptImage img.zoom{max-width:none;min-width:160%}
+
+/* Digitally DZ operational surfaces — quiet hierarchy and precise controls. */
+.admin{min-height:100dvh;padding-block-end:1px;font-variant-numeric:tabular-nums}
+.admin header{background:var(--pine);border-bottom:1px solid #ffffff20}
+.admin .bar{height:68px;max-width:1280px}
+.admin .bar a:not(.brand){display:inline-flex;align-items:center;min-height:44px;color:#d5eee0}
+.admin .bar a:not(.brand):hover{color:#fff}
+.admin .bar xyz-theme{margin-inline-start:0}
+.admin .desk{max-width:1280px;margin:clamp(24px,4vw,52px) auto 32px}
+.admin h1,.admin .desk h2{font-family:var(--font-body);font-weight:600;letter-spacing:-.04em;line-height:1.14}
+.admin h1{font-size:clamp(28px,3vw,40px)}
+.admin .desk h2{font-size:clamp(25px,2.5vw,31px);margin-block:0 14px}
+.admin .desk h3{font-size:18px;margin-block:24px 12px}
+.admin .owner-kicker{display:flex;align-items:center;gap:7px;margin-bottom:8px;color:var(--muted);font-size:13px;line-height:1.35;letter-spacing:.065em;text-transform:uppercase;font-weight:500}
+.admin .owner-kicker svg{width:16px;height:16px;color:var(--green)}
+.admin .owner-overview{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.admin .owner-overview>div{min-width:0}
+.admin .owner-status{display:flex;align-items:center;gap:8px;max-width:100%;color:var(--green);border:1px solid var(--outline);background:var(--surface);border-radius:999px;margin:0;padding:8px 14px;font-size:13px;font-weight:550}
+.admin .owner-status::before{content:'';border:2px solid currentColor;border-radius:50%;width:9px;height:9px;flex:none}
+.admin .desk> .metrics{margin-block:24px 30px}
+.admin .metrics{gap:12px}
+.admin .metrics section{display:flex;min-height:112px;flex-direction:column;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--outline);border-radius:14px;padding:18px;color:var(--muted);font-size:13px;line-height:1.4;box-shadow:0 1px 2px #00000008}
+.admin .metrics strong{font-family:var(--font-body);font-size:clamp(23px,2.3vw,32px);font-weight:600;letter-spacing:-.04em;line-height:1.12;color:var(--on-surface);overflow-wrap:anywhere}
+.admin .desk>.metrics section:last-child,.admin .finance .metrics section:last-child{background:var(--pine);border-color:var(--pine);color:#c7e4d2}
+.admin .desk>.metrics section:last-child strong,.admin .finance .metrics section:last-child strong{color:var(--mint)}
+.admin .owner-workspace{display:grid;grid-template-columns:196px minmax(0,1fr);gap:28px;align-items:start}
+.admin .desk .panelnav{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin:0;padding:8px;position:sticky;top:88px;background:var(--surface);border:1px solid var(--outline);border-radius:14px}
+.admin .desk .panelnav button{position:relative;display:flex;justify-content:start;align-items:center;gap:10px;min-width:0;min-height:44px;padding:10px 12px;color:var(--muted);border-radius:8px;text-align:start;font-size:14px;line-height:1.25;box-shadow:none}
+.admin .desk .panelnav button span{min-width:0;overflow-wrap:anywhere}
+.admin .desk .panelnav button svg{width:18px;height:18px}
+.admin .desk .panelnav button[aria-pressed=true]{background:color-mix(in srgb,var(--green) 12%,var(--surface));color:var(--green);font-weight:650;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--green) 20%,transparent)}
+.admin .desk .panelnav button:last-child{margin:0}
+.admin .owner-workspace>fieldset{min-width:0;margin:0}
+.admin .owner-workspace>fieldset>.spread:first-child{margin:0 0 16px;gap:12px}
+.admin .owner-workspace>fieldset>.spread:first-child>p{flex:1;margin:0;padding:0}
+.admin .desk details,.admin .payCard{border:1px solid var(--outline);border-radius:12px;background:var(--surface);box-shadow:none}
+.admin .desk details{padding-inline:20px;margin-block:0 10px}
+.admin .desk details[open]{padding-bottom:20px}
+.admin .desk summary{min-height:66px;padding-block:13px;gap:14px;line-height:1.35;font-size:16px;font-weight:550}
+.admin .desk summary>div{min-width:0}
+.admin .desk summary>svg:last-child{flex-shrink:0;margin-inline-start:auto;margin-inline-end:0;color:var(--muted);width:22px;height:22px}
+.admin .desk summary .cover{width:60px;aspect-ratio:1;flex:none;border-radius:10px;box-shadow:inset 0 0 0 1px #00000012}
+.admin .desk summary small{font-size:13px;line-height:1.4;color:var(--muted);font-weight:400;margin-top:3px}
+.admin .desk details[open]>summary{margin-bottom:20px;border-bottom:1px solid var(--outline)}
+.admin .desk .fields,.admin .desk .pair{gap:12px}
+.admin .desk .fields>*{min-width:0}
+.admin label{font-size:14px;color:var(--muted);line-height:1.4}
+.admin label:has(input[type=checkbox]){display:flex;align-items:center;gap:8px;min-height:44px}
+.admin input[type=checkbox]{flex:none;margin:0}
+.admin input:not([type=checkbox]),.admin textarea,.admin select{margin-top:6px;border-radius:8px;border-color:var(--outline-hi);background:var(--surface);padding:11px 12px;min-height:44px;color:var(--on-surface);font-size:16px}
+.admin input[type=range]{padding-inline:0}
+.admin input::placeholder,.admin textarea::placeholder{color:var(--muted);opacity:.9}
+.admin input:not([type=checkbox]):focus-visible,.admin textarea:focus-visible,.admin select:focus-visible,.admin button:focus-visible,.admin summary:focus-visible,.admin a:focus-visible,.admin .receiptImage:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.admin header button:focus-visible,.admin header a:focus-visible{outline-color:var(--mint)}
+.admin .tier,.admin .reviewPayment{background:var(--bg);border:1px solid var(--outline);border-radius:10px;padding:14px}
+.admin .buy{border-top:1px solid var(--outline);padding-block-start:12px}
+.admin .desk .hint{background:color-mix(in srgb,var(--green) 7%,var(--surface));border-color:var(--outline);border-radius:10px;padding:14px 16px;line-height:1.5;color:var(--on-surface)}
+.admin .desk .line{background:var(--surface);border-radius:10px}
+.admin .desk .spread a{font-weight:550;color:var(--green);text-underline-offset:4px}
+.admin .desk .spread button:not(.btn),.admin .desk .sort button,.admin .desk .payCard button:not(.btn){padding-inline:9px;border-radius:8px}
+.admin .desk button[aria-label]:has(>svg:only-child){min-width:44px;justify-content:center}
+.admin .desk .sort{gap:2px}
+.admin .btn:not(.outline){background:var(--green);color:var(--surface);border-radius:10px;min-height:44px;padding:10px 16px;gap:8px;font-weight:600;line-height:1.3;justify-content:center}
+.admin .btn.outline{border-radius:10px;margin:8px 0 0}
+.admin .btn:not(.outline):disabled{opacity:.5}
+.admin .desk .period button{border-radius:8px;background:var(--surface);border-color:var(--outline);padding-inline:14px}
+.admin .desk .period button[aria-pressed=true]{background:var(--on-surface);color:var(--bg)}
+.admin .commit{margin-top:24px;border-top:1px solid var(--outline);background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));z-index:10;box-shadow:0 -6px 15px #00000005}
+.admin .commit>button:not(.btn){justify-content:center;border:1px solid var(--outline-hi);border-radius:10px;background:var(--surface);padding:10px 16px}
+.admin [role=status]{overflow-wrap:anywhere}
+.admin .signin{width:min(92%,460px);margin:clamp(36px,11vh,100px) auto 32px;padding:clamp(24px,5vw,38px);border:1px solid var(--outline);border-radius:18px;background:var(--surface);box-shadow:0 12px 36px #10271f0d}
+.admin .signin h1{margin-bottom:12px}
+.admin .signin>p:first-of-type{margin:0 0 24px;line-height:1.5}
+.admin .signin .btn.full{margin-top:22px}
+.admin .signin>p:last-child:empty{display:none}
+.admin.price-sheet .desk{max-width:880px}
+.admin .price-overview{display:grid;grid-template-columns:minmax(0,1fr) 176px;gap:20px;align-items:start;margin-block-end:24px}
+.admin .price-overview p{margin-block:12px 0}
+.admin .sheet-progress{background:var(--surface);border:1px solid var(--outline);padding:16px;border-radius:12px;display:grid;gap:6px;color:var(--muted);font-size:13px}
+.admin .sheet-progress strong{display:flex;align-items:baseline;gap:5px;color:var(--on-surface);font-size:30px;line-height:1;font-weight:600;letter-spacing:-.04em}
+.admin .sheet-progress small{margin:0;font-size:14px;letter-spacing:0}
+.admin .sheet-progress progress{width:100%;height:6px;appearance:none;border:0;border-radius:10px;background:var(--outline);accent-color:var(--green);overflow:hidden}
+.admin .sheet-progress progress::-webkit-progress-bar{background:var(--outline);border-radius:10px}
+.admin .sheet-progress progress::-webkit-progress-value{background:var(--green);border-radius:10px}
+.admin .sheet-progress progress::-moz-progress-bar{background:var(--green);border-radius:10px}
+.admin .price-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,28%) 44px;gap:10px;align-items:end;margin-block:8px 12px;padding-block-end:12px;border-bottom:1px solid var(--outline)}
+.admin .price-row label{min-width:0;margin:0}
+.admin .price-row button{align-self:end;margin:0;color:var(--muted)}
+html[data-theme=dark] .admin .btn:not(.outline){color:var(--pine)}
+html[data-theme=dark] .admin .signin,html[data-theme=dark] .admin .desk details,html[data-theme=dark] .admin .desk .payCard,html[data-theme=dark] .admin input:not([type=checkbox]),html[data-theme=dark] .admin textarea,html[data-theme=dark] .admin select{background:var(--surface)}
+html[data-theme=dark] .admin .desk>.metrics section:last-child,html[data-theme=dark] .admin .finance .metrics section:last-child{background:var(--pine)}
+@media (hover:hover){
+ .admin .desk .panelnav button:not([aria-pressed=true]):hover,.admin .desk .spread button:not(.btn):hover,.admin .desk .sort button:not(:disabled):hover,.admin .price-row button:hover{background:color-mix(in srgb,var(--green) 8%,var(--surface));color:var(--green);translate:none}
+ .admin .desk details:hover{border-color:var(--outline-hi)}
+}
+@media(max-width:960px){
+ .admin .owner-workspace{grid-template-columns:170px minmax(0,1fr);gap:18px}
+ .admin .desk .panelnav button{padding-inline:9px}
+ .admin .metrics section{padding:14px}
+ .admin .metrics strong{font-size:clamp(21px,2.6vw,28px)}
+}
+@media(max-width:800px){
+ .admin .owner-workspace{display:block}
+ .admin .desk .panelnav{position:static;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-block-end:20px}
+ .admin .desk .panelnav button:last-child{grid-column:auto}
+ .admin .desk .panelnav button{justify-content:start;font-size:14px;padding:9px 10px;gap:6px}
+ .admin .desk> .metrics{margin-bottom:20px}
+}
+@media(max-width:560px){
+ .admin .bar{height:60px;gap:7px}
+ .admin .bar button{min-width:44px;justify-content:center;font-size:0}
+ .admin .bar a:not(.brand){font-size:13px}
+ .admin .desk{margin-block:24px 12px}
+ .admin .owner-overview{align-items:start;gap:12px}
+ .admin .owner-status{font-size:12px;padding:7px 11px}
+ .admin .desk>.metrics{margin-block:18px 20px}
+ .admin .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .admin .metrics section{min-height:91px;padding:12px;border-radius:10px;gap:6px}
+ .admin .metrics strong{font-size:22px}
+ .admin .desk .panelnav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin .desk .panelnav button{gap:9px;font-size:13px;padding:8px 9px}
+ .admin .desk details{padding-inline:12px}
+ .admin .desk details[open]{padding-bottom:16px}
+ .admin .desk summary{min-height:62px;font-size:15px;gap:11px}
+ .admin .desk summary .cover{width:48px}
+ .admin .desk .fields,.admin .desk .pair{grid-template-columns:minmax(0,1fr);gap:10px}
+ .admin .tier,.admin .buy{grid-template-columns:minmax(0,1fr)}
+ .admin .tier .spread,.admin .buy>div{grid-column:1/-1}
+ .admin .desk .sort button{width:44px}
+ .admin .price-overview{grid-template-columns:minmax(0,1fr);gap:12px;margin-block-end:14px}
+ .admin .sheet-progress{grid-template-columns:1fr auto;align-items:center;padding:12px}
+ .admin .sheet-progress progress{grid-column:1/-1}
+ .admin .sheet-progress strong{font-size:24px}
+ .admin .price-row{grid-template-columns:minmax(0,1fr) 44px;gap:8px}
+ .admin .price-row label:first-child{grid-column:1/-1}
+ .admin .price-row label:nth-child(2){grid-column:1}
+ .admin .price-row button{grid-column:2}
+ .admin .commit>button:not(.btn),.admin .commit .btn{padding-inline:14px}
+}
+@media(prefers-reduced-motion:reduce){
+ .admin :is(button,a,summary,input,textarea,select,.metrics section,.sheet-progress){transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
